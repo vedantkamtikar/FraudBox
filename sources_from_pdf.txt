@@ -1,0 +1,176 @@
+Fraud Intelligence Source Directory
+ Source websites for building a continuously updated fraud-intelligence corpus and benchmark.
+Purpose
+This directory consolidates the source websites identified for the fraud-detection sandbox project. The sources span
+regulators, law enforcement, cybersecurity research, fraud-risk vendors, news, academic research, public datasets, and
+investigation records.
+Government & Regulators — India
+Reserve Bank of India (RBI)
+https://www.rbi.org.in/
+CERT-In
+https://www.cert-in.org.in/
+SEBI
+https://www.sebi.gov.in/
+NPCI
+https://www.npci.org.in/
+Department of Financial Services
+https://financialservices.gov.in/
+Indian Cybercrime Coordination Centre (I4C)
+https://i4c.mha.gov.in/
+Government & Regulators — US
+FBI
+https://www.fbi.gov/
+FBI Internet Crime Complaint Center (IC3)
+https://www.ic3.gov/
+Federal Trade Commission (FTC)
+https://www.ftc.gov/
+FinCEN
+https://www.fincen.gov/
+SEC
+https://www.sec.gov/
+CFTC
+https://www.cftc.gov/
+Consumer Financial Protection Bureau (CFPB)
+https://www.consumerfinance.gov/
+CISA
+https://www.cisa.gov/
+Government & Regulators — International
+INTERPOL
+https://www.interpol.int/
+Europol
+https://www.europol.europa.eu/
+
+--- PAGE BREAK ---
+ENISA
+https://www.enisa.europa.eu/
+FATF
+https://www.fatf-gafi.org/
+UK National Crime Agency
+https://www.nationalcrimeagency.gov.uk/
+UK Financial Conduct Authority (FCA)
+https://www.fca.org.uk/
+Australian Securities & Investments Commission (ASIC)
+https://asic.gov.au/
+Cybersecurity & Threat Intelligence
+Mandiant
+https://www.mandiant.com/
+Google Threat Intelligence
+https://cloud.google.com/security/intelligence
+Microsoft Threat Intelligence
+https://www.microsoft.com/en-us/security/security-insider/
+CrowdStrike Intelligence
+https://www.crowdstrike.com/en-us/adversaries/
+Palo Alto Networks Unit 42
+https://unit42.paloaltonetworks.com/
+Cisco Talos
+https://blog.talosintelligence.com/
+Recorded Future
+https://www.recordedfuture.com/
+Kaspersky Securelist
+https://securelist.com/
+ESET WeLiveSecurity
+https://www.welivesecurity.com/
+Sophos News
+https://news.sophos.com/
+Check Point Research
+https://research.checkpoint.com/
+Fortinet FortiGuard Labs
+https://www.fortinet.com/blog/threat-research
+Trend Micro Research
+https://www.trendmicro.com/en_us/research.html
+Proofpoint Threat Insight
+https://www.proofpoint.com/us/blog/threat-insight
+Fraud & Risk Intelligence Companies
+Feedzai
+https://www.feedzai.com/
+BioCatch
+https://www.biocatch.com/
+
+--- PAGE BREAK ---
+Sift
+https://sift.com/
+Featurespace
+https://www.featurespace.com/
+LexisNexis Risk Solutions
+https://risk.lexisnexis.com/
+Visa Security
+https://corporate.visa.com/en/solutions/visa-security.html
+Mastercard Security
+https://www.mastercard.com/global/en/business/issuers/solutions/security.html
+Stripe Radar
+https://stripe.com/radar
+SEON
+https://seon.io/
+Riskified
+https://www.riskified.com/
+DataVisor
+https://www.datavisor.com/
+Socure
+https://www.socure.com/
+News
+Reuters
+https://www.reuters.com/
+Associated Press (AP)
+https://apnews.com/
+BBC News
+https://www.bbc.com/news
+The Guardian
+https://www.theguardian.com/
+CNBC
+https://www.cnbc.com/
+Bloomberg
+https://www.bloomberg.com/
+Financial Times
+https://www.ft.com/
+The Hindu
+https://www.thehindu.com/
+The Indian Express
+https://indianexpress.com/
+Economic Times
+https://economictimes.indiatimes.com/
+Times of India
+https://timesofindia.indiatimes.com/
+Academic & Research
+
+--- PAGE BREAK ---
+arXiv
+https://arxiv.org/
+IEEE Xplore
+https://ieeexplore.ieee.org/
+ACM Digital Library
+https://dl.acm.org/
+SpringerLink
+https://link.springer.com/
+ScienceDirect
+https://www.sciencedirect.com/
+Google Scholar
+https://scholar.google.com/
+Semantic Scholar
+https://www.semanticscholar.org/
+Public Dataset Repositories
+Kaggle
+https://www.kaggle.com/
+Hugging Face Datasets
+https://huggingface.co/datasets
+UCI Machine Learning Repository
+https://archive.ics.uci.edu/
+Investigation & Case Sources
+FBI case releases
+https://www.fbi.gov/
+U.S. Department of Justice
+https://www.justice.gov/
+SEC Enforcement
+https://www.sec.gov/enforcement
+FTC Enforcement
+https://www.ftc.gov/legal-library/browse/cases-proceedings
+FinCEN Advisories
+https://www.fincen.gov/resources/advisories
+Europol
+https://www.europol.europa.eu/
+INTERPOL
+https://www.interpol.int/
+Suggested collection priority
+Start with regulators, law-enforcement sources, cybersecurity research, and fraud-risk vendors for higher-signal material.
+Use news and blogs for emerging signals, then validate important findings against stronger sources where possible.
+Note: The URLs are provided as a source directory. Availability, access restrictions, robots.txt rules, APIs, RSS feeds,
+and terms of use may vary by website.

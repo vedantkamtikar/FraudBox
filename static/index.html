@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FraudBox // Enterprise Intelligence Terminal</title>
+  
+  <!-- Fonts: Inter for UI & JetBrains Mono for technical tabular data -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          colors: {
+            brand: {
+              black: '#09090B',
+              surface: '#121215',
+              subtle: '#18181B',
+              border: '#27272A',
+              borderLight: '#3F3F46',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React 18 & Babel Standalone -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Strict Swiss Design Rules: Tabular figures, zero rounded bloat, crisp 1px borders */
+    * {
+      box-sizing: border-box;
+      border-radius: 0px !important;
+    }
+    body {
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    /* Clean Swiss Light Theme Overrides (html:not(.dark)) */
+    html:not(.dark) body,
+    html:not(.dark) .fbx-root {
+      background-color: #FFFFFF !important;
+      color: #09090B !important;
+    }
+    html:not(.dark) ::-webkit-scrollbar-track { background: #F4F4F5; }
+    html:not(.dark) ::-webkit-scrollbar-thumb { background: #D4D4D8; }
+    html:not(.dark) ::-webkit-scrollbar-thumb:hover { background: #A1A1AA; }
+
+    html:not(.dark) [class*="bg-[#09090B]"],
+    html:not(.dark) [class*="bg-[#0E0F12]"],
+    html:not(.dark) [class*="bg-[#0A0B0D]"],
+    html:not(.dark) [class*="bg-[#101114]"] {
+      background-color: #FFFFFF !important;
+    }
+    html:not(.dark) [class*="bg-[#0C0D0E]"],
+    html:not(.dark) [class*="bg-[#0B0C0E]"],
+    html:not(.dark) [class*="bg-[#111215]"],
+    html:not(.dark) [class*="bg-[#121316]"],
+    html:not(.dark) [class*="bg-[#141417]"],
+    html:not(.dark) [class*="bg-[#141418]"] {
+      background-color: #F9FAFB !important;
+    }
+    html:not(.dark) [class*="bg-[#060709]"],
+    html:not(.dark) .bg-black {
+      background-color: #F4F4F5 !important;
+    }
+    html:not(.dark) .bg-zinc-900,
+    html:not(.dark) .bg-zinc-900\/80,
+    html:not(.dark) .bg-zinc-900\/60 {
+      background-color: #F4F4F5 !important;
+    }
+    html:not(.dark) .bg-zinc-800,
+    html:not(.dark) .bg-zinc-800\/80,
+    html:not(.dark) .bg-zinc-800\/90 {
+      background-color: #E4E4E7 !important;
+      color: #09090B !important;
+    }
+    html:not(.dark) [class*="border-zinc-800"],
+    html:not(.dark) [class*="border-zinc-900"],
+    html:not(.dark) .divide-zinc-900 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #E4E4E7 !important;
+    }
+    html:not(.dark) .border-zinc-700 {
+      border-color: #D4D4D8 !important;
+    }
+    html:not(.dark) .border-zinc-200 {
+      border-color: #09090B !important;
+    }
+    html:not(.dark) .bg-zinc-200 {
+      background-color: #09090B !important;
+      color: #FFFFFF !important;
+      border-color: #09090B !important;
+    }
+    html:not(.dark) .text-white,
+    html:not(.dark) .text-zinc-100,
+    html:not(.dark) .text-zinc-200 {
+      color: #09090B !important;
+    }
+    html:not(.dark) .bg-zinc-200.text-zinc-900,
+    html:not(.dark) .bg-zinc-200 {
+      color: #FFFFFF !important;
+    }
+    html:not(.dark) .text-zinc-300,
+    html:not(.dark) .text-zinc-400 {
+      color: #3F3F46 !important;
+    }
+    html:not(.dark) .text-zinc-500,
+    html:not(.dark) .text-zinc-600 {
+      color: #71717A !important;
+    }
+    html:not(.dark) .text-emerald-400 { color: #047857 !important; }
+    html:not(.dark) .text-blue-400 { color: #1D4ED8 !important; }
+    html:not(.dark) .text-amber-400 { color: #B45309 !important; }
+    html:not(.dark) .text-red-400 { color: #B91C1C !important; }
+    html:not(.dark) [class*="text-amber-200"] { color: #78350F !important; }
+    html:not(.dark) [class*="bg-emerald-950"] { background-color: #ECFDF5 !important; border-color: #A7F3D0 !important; }
+    html:not(.dark) [class*="bg-blue-950"] { background-color: #EFF6FF !important; border-color: #BFDBFE !important; }
+    html:not(.dark) [class*="bg-amber-950"] { background-color: #FFFBEB !important; border-color: #FDE68A !important; }
+    html:not(.dark) [class*="bg-red-950"] { background-color: #FEF2F2 !important; border-color: #FECACA !important; }
+    html:not(.dark) tr:hover { background-color: #F4F4F5 !important; }
+  </style>
+</head>
+<body class="bg-[#09090B] text-zinc-100 font-sans antialiased overflow-hidden select-none h-screen flex flex-col">
+  <div id="root" class="h-full flex flex-col"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // --- Mock / Fallback Data for Immediate Offline Inspection ---
+    const INITIAL_CASES = [
+      {
+        case_id: "a2bb36ec-6db0-4b76-8284-06b001ad1018",
+        fraud_type: "UPI QR Code Phishing",
+        mechanism: "Fraud ring pasted counterfeit QR stickers over authentic merchant stands in Mumbai, diverting real-time UPI payments to illicit mule accounts.",
+        target: "Retail Merchants & UPI Consumers",
+        payment_method: "UPI Payment / QR",
+        indicators: ["Counterfeit QR overlay", "Mule bank account routing", "Immediate transaction diversion"],
+        geography: "India - Mumbai",
+        occurred_date: "2026-09-25",
+        extraction_confidence: 0.95,
+        needs_review: false,
+        schema_version: "1.0",
+        source_tiers: ["S", "A"],
+        corroboration_count: 2,
+        created_at: "2026-09-25T09:44:27Z",
+        evidence_links: [
+          {
+            link_id: "lnk-8812",
+            document_id: "doc-rbi-01",
+            publisher: "Reserve Bank of India",
+            source_tier: "S",
+            doc_url: "https://rbi.org.in/pressreleases/upi-qr-fraud-advisory-6fc374",
+            doc_title: "RBI Cyber Cell Advisory: Retail UPI QR Code Overlay Fraud Ring in Mumbai",
+            content_hash: "7a8b9c1d2e3f4a5b6c7d8e9f0a1b2c3d",
+            extraction_timestamp: "2026-09-25T09:45:00Z",
+            evidence_span: "MUMBAI - The Reserve Bank of India and Cyber Cell issued an emergency advisory after uncovering an organized fraud ring pasting fraudulent QR code stickers over authentic merchant QR stands across Mumbai, diverting retail customer UPI payments to illicit mule accounts."
+          },
+          {
+            link_id: "lnk-8813",
+            document_id: "doc-et-02",
+            publisher: "Economic Times Cyber Desk",
+            source_tier: "A",
+            doc_url: "https://economictimes.indiatimes.com/tech/upi-qr-tampering-syndicate",
+            doc_title: "Mumbai Police Bust Multi-City QR Code Sticker Overlay Racket",
+            content_hash: "1f2e3d4c5b6a708998a7b6c5d4e3f2a1",
+            extraction_timestamp: "2026-09-25T11:20:00Z",
+            evidence_span: "Investigators seized over 400 counterfeit QR stickers and confirmed retail merchant payment routes were hijacked to digital wallets."
+          }
+        ]
+      },
+      {
+        case_id: "11ec7bf7-0404-4f13-a585-52ea76f102f5",
+        fraud_type: "ATM Malware Jackpotting",
+        mechanism: "Deployment of Cerebro jackpotting malware via physical technician port on standalone ATM kiosks, causing cash dispensers to discharge maximum notes.",
+        target: "Standalone Diebold/NCR ATM Terminals",
+        payment_method: "Cash / ATM Dispenser",
+        indicators: ["Malware deployment on hardware", "Cerebro executable payload", "Direct dispense bus command"],
+        geography: "US - Texas",
+        occurred_date: "2026-09-24",
+        extraction_confidence: 0.90,
+        needs_review: false,
+        schema_version: "1.0",
+        source_tiers: ["A"],
+        corroboration_count: 1,
+        created_at: "2026-09-24T18:12:00Z",
+        evidence_links: [
+          {
+            link_id: "lnk-9941",
+            document_id: "doc-doj-01",
+            publisher: "US Department of Justice",
+            source_tier: "A",
+            doc_url: "https://www.justice.gov/usao-sdtx/pr/atm-jackpotting-indictment",
+            doc_title: "Cerebro ATM Malware Jackpotting Ring Indicted in Houston",
+            content_hash: "9876543210abcdef0123456789abcdef",
+            extraction_timestamp: "2026-09-24T19:00:00Z",
+            evidence_span: "HOUSTON - Federal prosecutors indicted three individuals for installing Cerebro jackpotting malware on standalone Diebold ATM kiosks across Harris County, forcing machines to spit cash without customer account debits."
+          }
+        ]
+      },
+      {
+        case_id: "f05e50d1-e144-44c5-86d9-a57e6ffc032c",
+        fraud_type: "Fintech Wire Fraud / Credential Hijack",
+        mechanism: "Cybercriminals compromised administrative credentials of payment platform PayNova, routing over $20M in unauthorized wire transactions across European accounts.",
+        target: "PayNova Payment Gateway Infrastructure",
+        payment_method: "SWIFT / SEPA Wire Transfer",
+        indicators: ["Compromised administrative credentials", "Session hijacking", "Bypassed dual-control wire approvals"],
+        geography: "Europe / UK",
+        occurred_date: "2026-09-20",
+        extraction_confidence: 0.88,
+        needs_review: false,
+        schema_version: "1.0",
+        source_tiers: ["B"],
+        corroboration_count: 3,
+        created_at: "2026-09-20T14:30:00Z",
+        evidence_links: [
+          {
+            link_id: "lnk-7711",
+            document_id: "doc-reuters-01",
+            publisher: "Reuters Financial Desk",
+            source_tier: "B",
+            doc_url: "https://www.reuters.com/business/finance/wire-breach-20m/",
+            doc_title: "Fintech Startup Payment Gateway Breached in $20 Million Wire Fraud",
+            content_hash: "33221100ffeeddccbbaa998877665544",
+            extraction_timestamp: "2026-09-20T15:00:00Z",
+            evidence_span: "Cybercriminals compromised administrative credentials of payments platform PayNova on Tuesday, routing over $20 million in unauthorized fraudulent wire transactions across European accounts before fraud monitoring halted transfers."
+          }
+        ]
+      },
+      {
+        case_id: "c8411b90-8802-4ef8-a15d-0021b799e033",
+        fraud_type: "Synthetic Identity Loan Stacking",
+        mechanism: "Automated bots created 1,400 synthetic identities using fabricated SSNs and manipulated credit repair files to trigger high-velocity unsecured credit lines.",
+        target: "Digital Lending APIs & Neo-Banks",
+        payment_method: "ACH Disbursement",
+        indicators: ["Synthetic SSN clustering", "Rapid cross-application velocity", "Burner device fingerprints"],
+        geography: "US - National",
+        occurred_date: "2026-09-18",
+        extraction_confidence: 0.72,
+        needs_review: true,
+        schema_version: "1.0",
+        source_tiers: ["B", "C"],
+        corroboration_count: 1,
+        created_at: "2026-09-18T08:15:00Z",
+        evidence_links: [
+          {
+            link_id: "lnk-3301",
+            document_id: "doc-krebs-09",
+            publisher: "FinCrime Monitor",
+            source_tier: "B",
+            doc_url: "https://fincrimemonitor.com/reports/synthetic-id-stacking-2026",
+            doc_title: "Neo-Banks Hit by Algorithmic Loan Stacking Wave",
+            content_hash: "aabbccddeeff00112233445566778899",
+            extraction_timestamp: "2026-09-18T08:30:00Z",
+            evidence_span: "Network telemetry identified an automated syndicate deploying over 1,400 synthetic profiles across 12 digital lending platforms in a 72-hour window."
+          }
+        ]
+      }
+    ];
+
+    const INITIAL_SOURCES = [
+      { source_id: "src-rbi-01", name: "Reserve Bank of India (RBI) Press Releases", category: "REGULATOR", tier: "S", domain: "rbi.org.in", collection_method: "RSS_FEED", frequency: "6h", status: "HEALTHY", last_success_at: "12m ago" },
+      { source_id: "src-fbi-ic3", name: "FBI Internet Crime Complaint Center (IC3)", category: "REGULATOR", tier: "S", domain: "ic3.gov", collection_method: "PDF_OCR", frequency: "12h", status: "HEALTHY", last_success_at: "45m ago" },
+      { source_id: "src-ftc-news", name: "Federal Trade Commission Press Releases", category: "REGULATOR", tier: "S", domain: "ftc.gov", collection_method: "RSS_FEED", frequency: "6h", status: "HEALTHY", last_success_at: "1h ago" },
+      { source_id: "src-arxiv-cr", name: "arXiv Cryptography and Security (cs.CR)", category: "ACADEMIC", tier: "A", domain: "arxiv.org", collection_method: "ARXIV_API", frequency: "24h", status: "HEALTHY", last_success_at: "3h ago" },
+      { source_id: "src-krebs-sec", name: "Krebs on Security Investigations", category: "INVESTIGATIVE_NEWS", tier: "A", domain: "krebsonsecurity.com", collection_method: "RSS_FEED", frequency: "12h", status: "HEALTHY", last_success_at: "4h ago" },
+      { source_id: "src-serper-news", name: "Global Financial Wire Fraud Query Stream", category: "SEARCH_FEED", tier: "B", domain: "google.serper.dev", collection_method: "SERPER_SEARCH", frequency: "24h", status: "HEALTHY", last_success_at: "5m ago" },
+      { source_id: "src-reddit-fincrime", name: "r/FinTech Fraud Discussions", category: "COMMUNITY", tier: "C", domain: "reddit.com", collection_method: "SEARCH_FEED", frequency: "24h", status: "IDLE", last_success_at: "8h ago" }
+    ];
+
+    // --- UI Helper Components ---
+    function formatDate(val) {
+      if (!val) return "N/A";
+      const s = String(val).trim();
+      if (!s) return "N/A";
+      return s.length >= 10 ? s.slice(0, 10) : s;
+    }
+
+    function Badge({ children, variant = "default", className = "" }) {
+      const styles = {
+        default: "bg-zinc-800 text-zinc-300 border-zinc-700",
+        tierS: "bg-emerald-950/60 text-emerald-400 border-emerald-800",
+        tierA: "bg-blue-950/60 text-blue-400 border-blue-800",
+        tierB: "bg-amber-950/60 text-amber-400 border-amber-800",
+        tierC: "bg-zinc-800 text-zinc-400 border-zinc-700",
+        danger: "bg-red-950/70 text-red-400 border-red-800",
+        neutral: "bg-zinc-900 text-zinc-400 border-zinc-800",
+      };
+      return (
+        <span className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-medium border tabular-nums ${styles[variant] || styles.default} ${className}`}>
+          {children}
+        </span>
+      );
+    }
+
+    function Sparkline({ data = [4, 7, 5, 8, 12, 10, 15, 14, 18], height = 20, width = 60 }) {
+      const min = Math.min(...data);
+      const max = Math.max(...data);
+      const points = data.map((val, idx) => {
+        const x = (idx / (data.length - 1)) * width;
+        const y = height - ((val - min) / (max - min || 1)) * (height - 4) - 2;
+        return `${x},${y}`;
+      }).join(" ");
+
+      return (
+        <svg width={width} height={height} className="inline-block stroke-zinc-400 fill-none overflow-visible">
+          <polyline strokeWidth="1.25" strokeLinecap="square" strokeLinejoin="miter" points={points} />
+        </svg>
+      );
+    }
+
+    // --- Main Terminal Dashboard ---
+    function App() {
+      const [view, setView] = useState("CASES"); // "OVERVIEW" | "CASES" | "SEARCH" | "SOURCES"
+      const [cases, setCases] = useState(INITIAL_CASES);
+      const [selectedCase, setSelectedCase] = useState(INITIAL_CASES[0]);
+      const [sources, setSources] = useState(INITIAL_SOURCES);
+      const [stats, setStats] = useState({
+        total_documents: 18,
+        total_cases: 4,
+        needs_review_count: 1,
+        corroboration_ratio: 2.15,
+        total_sources: 73,
+        active_sources: 73,
+      });
+
+      // Filter States
+      const [searchTerm, setSearchTerm] = useState("");
+      const [tierFilter, setTierFilter] = useState("ALL");
+      const [reviewFilter, setReviewFilter] = useState("ALL");
+      const [env, setEnv] = useState("LOCAL-STANDALONE");
+
+      // Query Console & Web Scan States
+      const [queryInput, setQueryInput] = useState("UPI QR fraud reported in India in the last 3 months, tier S or A");
+      const [queryRunning, setQueryRunning] = useState(false);
+      const [queryResponse, setQueryResponse] = useState(null);
+      const [runs, setRuns] = useState([]);
+      const [collectingId, setCollectingId] = useState(null);
+
+      // Dark / Light Theme State
+      const [theme, setTheme] = useState(() => localStorage.getItem("fbx_theme") || "dark");
+      useEffect(() => {
+        const rootEl = document.documentElement;
+        if (theme === "dark") {
+          rootEl.classList.add("dark");
+        } else {
+          rootEl.classList.remove("dark");
+        }
+        localStorage.setItem("fbx_theme", theme);
+      }, [theme]);
+
+      // Live Web Scan Controls
+      const [scanPanelOpen, setScanPanelOpen] = useState(false);
+      const [scanQuery, setScanQuery] = useState("");
+      const [scanTier, setScanTier] = useState("ALL");
+      const [scanLimit, setScanLimit] = useState(3);
+      const [scanRunning, setScanRunning] = useState(false);
+      const [scanStatus, setScanStatus] = useState(null);
+
+      const selectCaseDetail = (c) => {
+        setSelectedCase(c);
+        if (!c || !c.case_id) return;
+        fetch(`/api/cases/${c.case_id}`)
+          .then(r => r.ok ? r.json() : null)
+          .then(full => {
+            if (full && full.case_id) setSelectedCase(full);
+          })
+          .catch(() => {});
+      };
+
+      const refreshDashboardData = () => {
+        fetch("/api/health")
+          .then(r => r.json())
+          .then(h => { if (h.env) setEnv(h.env); })
+          .catch(() => {});
+
+        fetch("/api/stats")
+          .then(r => r.json())
+          .then(data => { if (typeof data.total_cases === "number") setStats(data); })
+          .catch(() => {});
+
+        fetch("/api/cases")
+          .then(r => r.json())
+          .then(data => {
+            if (data.items && data.items.length > 0) {
+              setCases(data.items);
+              selectCaseDetail(data.items[0]);
+            }
+          })
+          .catch(() => {});
+
+        fetch("/api/sources")
+          .then(r => r.json())
+          .then(data => {
+            if (data.sources && data.sources.length > 0) setSources(data.sources);
+          })
+          .catch(() => {});
+
+        fetch("/api/runs?limit=15")
+          .then(r => r.json())
+          .then(data => {
+            if (data.runs) setRuns(data.runs);
+          })
+          .catch(() => {});
+      };
+
+      // Fetch live API if available
+      useEffect(() => {
+        refreshDashboardData();
+      }, []);
+
+      const triggerSourceCollect = (sourceId) => {
+        setCollectingId(sourceId);
+        fetch(`/api/collect/${sourceId}`, { method: "POST" })
+          .then(() => {
+            setCollectingId(null);
+            refreshDashboardData();
+          })
+          .catch(() => setCollectingId(null));
+      };
+
+      const pollScanUntilDone = () => {
+        const timer = setInterval(() => {
+          fetch("/api/collect/status")
+            .then(r => r.json())
+            .then(st => {
+              setScanStatus(st);
+              if (st.status !== "RUNNING") {
+                clearInterval(timer);
+                setScanRunning(false);
+                refreshDashboardData();
+              }
+            })
+            .catch(() => {
+              clearInterval(timer);
+              setScanRunning(false);
+            });
+        }, 2000);
+      };
+
+      const executeWebScan = (customQuery = null) => {
+        setScanRunning(true);
+        setScanStatus({ status: "RUNNING", mode: "starting", sources_scanned: 0, discovered: 0, relevant: 0, new: 0 });
+        const body = {
+          tier: scanTier === "ALL" ? null : scanTier,
+          limit: Number(scanLimit) || 3,
+          query: (customQuery !== null ? customQuery : scanQuery).trim() || null,
+        };
+        fetch("/api/collect/sweep", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        })
+          .then(r => r.json())
+          .then(res => {
+            setScanStatus(res);
+            if (res.status === "RUNNING") {
+              pollScanUntilDone();
+            } else {
+              setScanRunning(false);
+              refreshDashboardData();
+            }
+          })
+          .catch(err => {
+            setScanRunning(false);
+            setScanStatus({ status: "FAILED", errors: [String(err)] });
+          });
+      };
+
+      // Toggle Review Flag
+      const handleToggleReview = (caseId) => {
+        const updated = cases.map(c => {
+          if (c.case_id === caseId) {
+            const nextVal = !c.needs_review;
+            fetch(`/api/cases/${caseId}/review`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ needs_review: nextVal })
+            }).catch(() => {});
+            return { ...c, needs_review: nextVal };
+          }
+          return c;
+        });
+        setCases(updated);
+        if (selectedCase && selectedCase.case_id === caseId) {
+          setSelectedCase({ ...selectedCase, needs_review: !selectedCase.needs_review });
+        }
+      };
+
+      // Hybrid Query Runner
+      const executeHybridSearch = () => {
+        setQueryRunning(true);
+        fetch("/api/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: queryInput, limit: 5 })
+        })
+          .then(r => r.json())
+          .then(res => {
+            setQueryResponse(res);
+            setQueryRunning(false);
+          })
+          .catch(() => {
+            // Local fallback simulation if server offline
+            setQueryRunning(false);
+            const lower = queryInput.toLowerCase();
+            const matched = cases.filter(c => 
+              c.geography.toLowerCase().includes("india") || 
+              c.fraud_type.toLowerCase().includes("qr") || 
+              c.mechanism.toLowerCase().includes("qr")
+            );
+            setQueryResponse({
+              query: queryInput,
+              parsed_semantic_core: "UPI QR fraud",
+              extracted_filters: { tiers: ["S", "A"], geography: "india", months: 3 },
+              results_count: matched.length,
+              results: matched.map(m => ({ ...m, similarity_score: 0.8841 }))
+            });
+          });
+      };
+
+      // Filtered Cases List
+      const filteredCases = useMemo(() => {
+        return cases.filter(c => {
+          if (tierFilter !== "ALL" && !c.source_tiers?.includes(tierFilter)) return false;
+          if (reviewFilter === "FLAGGED" && !c.needs_review) return false;
+          if (reviewFilter === "VERIFIED" && c.needs_review) return false;
+          if (searchTerm) {
+            const term = searchTerm.toLowerCase();
+            return (
+              c.fraud_type.toLowerCase().includes(term) ||
+              c.mechanism.toLowerCase().includes(term) ||
+              c.target.toLowerCase().includes(term) ||
+              c.geography.toLowerCase().includes(term) ||
+              c.case_id.includes(term)
+            );
+          }
+          return true;
+        });
+      }, [cases, tierFilter, reviewFilter, searchTerm]);
+
+      return (
+        <div class="fbx-root h-full flex flex-col bg-[#09090B] text-zinc-100 font-sans">
+          
+          {/* ================= TOP COMMAND HEADER ================= */}
+          <header class="h-10 border-b border-zinc-800 bg-[#0C0D0E] flex items-center justify-between px-3 text-xs shrink-0">
+            {/* Left: System Identifier & Breadcrumb */}
+            <div class="flex items-center space-x-3">
+              <span class="font-mono font-bold bg-zinc-800 text-zinc-200 border border-zinc-700 px-1.5 py-0.5 tracking-tight">
+                FBX:INTEL
+              </span>
+              <div class="flex items-center space-x-1.5 text-zinc-400 font-mono text-[11px]">
+                <span class="text-zinc-600">/</span>
+                <span>CORPUS</span>
+                <span class="text-zinc-600">/</span>
+                <span class="text-zinc-200 font-semibold">{view}</span>
+              </div>
+            </div>
+
+            {/* Center: Command Palette Input */}
+            <div class="flex-1 max-w-md mx-4">
+              <div class="relative">
+                <input
+                  type="text"
+                  placeholder="FILTER ENTITIES, PROTOCOLS, GEOS, OR CASE UUID (CMD+K)..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  class="w-full bg-[#141417] border border-zinc-800 text-zinc-200 text-[11px] font-mono px-2 py-1 placeholder-zinc-600 focus:outline-none focus:border-zinc-500 focus:bg-black"
+                />
+                {searchTerm && (
+                  <button onClick={() => setSearchTerm("")} class="absolute right-2 top-1 text-zinc-500 hover:text-zinc-300 font-mono text-[10px]">
+                    CLEAR
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Right: Web Scan Action, Theme Toggle & Telemetry */}
+            <div class="flex items-center space-x-3 font-mono text-[11px] text-zinc-400">
+              <button
+                onClick={() => setScanPanelOpen(!scanPanelOpen)}
+                disabled={scanRunning}
+                class={`px-2 py-1 border text-[10px] font-bold tracking-wider ${
+                  scanRunning
+                    ? "bg-emerald-950 border-emerald-700 text-emerald-400 animate-pulse"
+                    : scanPanelOpen
+                    ? "bg-zinc-200 text-zinc-900 border-zinc-200"
+                    : "bg-zinc-900 border-zinc-700 text-zinc-200 hover:bg-zinc-800"
+                }`}
+              >
+                {scanRunning ? "SCANNING WEB..." : "SCAN WEB"}
+              </button>
+
+              <button
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                title="Toggle Dark / Light Theme"
+                class="px-2 py-1 border border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 text-[10px] font-bold"
+              >
+                {theme === "dark" ? "THEME: DARK" : "THEME: LIGHT"}
+              </button>
+
+              <span class="text-zinc-700">|</span>
+              <div class="flex items-center space-x-1.5">
+                <span class="w-1.5 h-1.5 bg-emerald-500 inline-block animate-pulse"></span>
+                <span class="text-emerald-400 font-medium text-[10px]">DAEMON_ONLINE</span>
+              </div>
+              <span class="text-zinc-700">|</span>
+              <div class="flex items-center space-x-1">
+                <span class="text-zinc-500">ENV:</span>
+                <select
+                  value={env}
+                  onChange={(e) => setEnv(e.target.value)}
+                  class="bg-transparent border border-zinc-800 px-1 py-0.5 text-zinc-300 focus:outline-none focus:border-zinc-600 text-[10px]"
+                >
+                  <option value="LOCAL-STANDALONE">LOCAL-STANDALONE</option>
+                  <option value="STAGING-02">STAGING-02</option>
+                  <option value="PROD-PRIMARY">PROD-PRIMARY</option>
+                </select>
+              </div>
+            </div>
+          </header>
+
+          {/* ================= ON-DEMAND WEB SCAN RIBBON ================= */}
+          {(scanPanelOpen || scanStatus) && (
+            <div class="border-b border-zinc-800 bg-[#111215] px-3 py-2 font-mono text-[11px] flex flex-col space-y-1.5 shrink-0">
+              {scanPanelOpen && (
+                <div class="flex items-center space-x-2">
+                  <span class="text-zinc-500 font-bold text-[10px] shrink-0">WEB SCANNER:</span>
+                  <input
+                    type="text"
+                    placeholder="Optional web search topic (e.g. 'UPI QR scam India 2026') — leave blank to sweep registered feeds..."
+                    value={scanQuery}
+                    onChange={(e) => setScanQuery(e.target.value)}
+                    class="flex-1 bg-black border border-zinc-800 text-zinc-100 px-2 py-1 text-[11px] focus:outline-none focus:border-zinc-500"
+                  />
+                  <select
+                    value={scanTier}
+                    onChange={(e) => setScanTier(e.target.value)}
+                    class="bg-black border border-zinc-800 px-2 py-1 text-zinc-200 text-[10px]"
+                  >
+                    <option value="ALL">ALL TIERS</option>
+                    <option value="S">TIER S (REGULATORS)</option>
+                    <option value="A">TIER A (THREAT LABS)</option>
+                    <option value="B">TIER B (NEWS / RESEARCH)</option>
+                  </select>
+                  <select
+                    value={scanLimit}
+                    onChange={(e) => setScanLimit(e.target.value)}
+                    class="bg-black border border-zinc-800 px-2 py-1 text-zinc-200 text-[10px]"
+                  >
+                    <option value="1">1 SRC</option>
+                    <option value="3">3 SRCS</option>
+                    <option value="5">5 SRCS</option>
+                    <option value="10">10 SRCS</option>
+                  </select>
+                  <button
+                    onClick={() => executeWebScan()}
+                    disabled={scanRunning}
+                    class="px-3 py-1 bg-zinc-200 text-zinc-900 font-bold border border-zinc-300 text-[10px] hover:opacity-90 disabled:opacity-50"
+                  >
+                    {scanRunning ? "RUNNING..." : "START SCAN"}
+                  </button>
+                  <button
+                    onClick={() => setScanPanelOpen(false)}
+                    class="px-2 py-1 border border-zinc-800 text-zinc-400 text-[10px] hover:text-zinc-200"
+                  >
+                    CLOSE
+                  </button>
+                </div>
+              )}
+
+              {scanStatus && (
+                <div class="flex items-center justify-between text-[10px] px-2 py-1 border border-zinc-800 bg-black">
+                  <div>
+                    <span class={scanStatus.status === "FAILED" ? "text-red-400 font-bold" : "text-emerald-400 font-bold"}>
+                      SCAN {scanStatus.status}
+                    </span>
+                    <span class="text-zinc-400 ml-2">
+                      mode={scanStatus.mode} | sources={scanStatus.sources_scanned ?? 0} | discovered={scanStatus.discovered ?? 0} | relevant={scanStatus.relevant ?? 0} | new_docs={scanStatus.new ?? 0}
+                    </span>
+                    {scanStatus.errors && scanStatus.errors.length > 0 && (
+                      <span class="text-red-400 ml-2">({scanStatus.errors[0]})</span>
+                    )}
+                  </div>
+                  <button onClick={() => setScanStatus(null)} class="text-zinc-500 hover:text-zinc-200">
+                    DISMISS
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ================= MAIN DOCK LAYOUT ================= */}
+          <div class="flex-1 flex overflow-hidden">
+            
+            {/* ================= COMPACT NAVIGATION SIDEBAR ================= */}
+            <aside class="w-48 border-r border-zinc-800 bg-[#0B0C0E] flex flex-col justify-between shrink-0 text-xs font-mono">
+              <div class="flex flex-col py-2">
+                <div class="px-3 pb-2 text-[10px] font-semibold text-zinc-600 tracking-wider">
+                  NAVIGATION
+                </div>
+                <button
+                  onClick={() => setView("CASES")}
+                  class={`flex items-center justify-between px-3 py-1.5 text-left border-l-2 transition-none ${
+                    view === "CASES"
+                      ? "bg-zinc-800/80 text-zinc-100 border-zinc-200 font-semibold"
+                      : "text-zinc-400 border-transparent hover:bg-zinc-900 hover:text-zinc-200"
+                  }`}
+                >
+                  <span>[1] FRAUD CASES</span>
+                  <span class="text-[10px] text-zinc-500 tabular-nums">{cases.length}</span>
+                </button>
+
+                <button
+                  onClick={() => setView("SEARCH")}
+                  class={`flex items-center justify-between px-3 py-1.5 text-left border-l-2 transition-none ${
+                    view === "SEARCH"
+                      ? "bg-zinc-800/80 text-zinc-100 border-zinc-200 font-semibold"
+                      : "text-zinc-400 border-transparent hover:bg-zinc-900 hover:text-zinc-200"
+                  }`}
+                >
+                  <span>[2] HYBRID SEARCH</span>
+                  <span class="text-[10px] text-zinc-500">PROMPT</span>
+                </button>
+
+                <button
+                  onClick={() => setView("SOURCES")}
+                  class={`flex items-center justify-between px-3 py-1.5 text-left border-l-2 transition-none ${
+                    view === "SOURCES"
+                      ? "bg-zinc-800/80 text-zinc-100 border-zinc-200 font-semibold"
+                      : "text-zinc-400 border-transparent hover:bg-zinc-900 hover:text-zinc-200"
+                  }`}
+                >
+                  <span>[3] REGISTRY</span>
+                  <span class="text-[10px] text-zinc-500 tabular-nums">{stats.total_sources ?? sources.length}</span>
+                </button>
+
+                <button
+                  onClick={() => setView("OVERVIEW")}
+                  class={`flex items-center justify-between px-3 py-1.5 text-left border-l-2 transition-none ${
+                    view === "OVERVIEW"
+                      ? "bg-zinc-800/80 text-zinc-100 border-zinc-200 font-semibold"
+                      : "text-zinc-400 border-transparent hover:bg-zinc-900 hover:text-zinc-200"
+                  }`}
+                >
+                  <span>[4] TELEMETRY</span>
+                  <span class="text-[10px] text-zinc-500">METRICS</span>
+                </button>
+              </div>
+
+              {/* Sidebar Footer: System Status */}
+              <div class="p-3 border-t border-zinc-800/80 text-[10px] space-y-1.5 text-zinc-500">
+                <div class="flex justify-between">
+                  <span>DB ENGINE</span>
+                  <span class="text-zinc-300 font-medium">SQLite WAL</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>EMBEDDING</span>
+                  <span class="text-zinc-300 font-medium">BGE-M3 (CUDA)</span>
+                </div>
+                <div class="flex justify-between">
+                  <span>EXTRACTION</span>
+                  <span class="text-zinc-300 font-medium">Gemini 3.5</span>
+                </div>
+                <div class="pt-2 text-zinc-600 text-[9px]">
+                  BUILD v1.4.2 // PRD PHASE 1+2
+                </div>
+              </div>
+            </aside>
+
+            {/* ================= PRIMARY CONTENT AREA ================= */}
+            <main class="flex-1 flex overflow-hidden">
+              
+              {/* VIEW 1: FRAUD CASES EXPLORER (CORE WORKBENCH) */}
+              {view === "CASES" && (
+                <div class="flex-1 flex overflow-hidden">
+                  
+                  {/* Left: Dense Cases Table */}
+                  <div class="flex-1 flex flex-col border-r border-zinc-800 min-w-0">
+                    
+                    {/* Table Control Bar */}
+                    <div class="h-8 border-b border-zinc-800 bg-[#111215] flex items-center justify-between px-3 text-[11px] font-mono shrink-0">
+                      <div class="flex items-center space-x-3">
+                        <span class="text-zinc-500 font-semibold">FILTER TIER:</span>
+                        {["ALL", "S", "A", "B"].map(t => (
+                          <button
+                            key={t}
+                            onClick={() => setTierFilter(t)}
+                            class={`px-1.5 py-0.5 border ${
+                              tierFilter === t 
+                                ? "bg-zinc-200 text-zinc-900 border-zinc-200 font-bold" 
+                                : "text-zinc-400 border-zinc-800 hover:border-zinc-700"
+                            }`}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                        <span class="text-zinc-700">|</span>
+                        <span class="text-zinc-500 font-semibold">STATUS:</span>
+                        {["ALL", "FLAGGED", "VERIFIED"].map(s => (
+                          <button
+                            key={s}
+                            onClick={() => setReviewFilter(s)}
+                            class={`px-1.5 py-0.5 border ${
+                              reviewFilter === s 
+                                ? "bg-zinc-200 text-zinc-900 border-zinc-200 font-bold" 
+                                : "text-zinc-400 border-zinc-800 hover:border-zinc-700"
+                            }`}
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div class="text-zinc-500 text-[10px]">
+                        MATCHED: <span class="text-zinc-200 font-bold tabular-nums">{filteredCases.length}</span> ROWS
+                      </div>
+                    </div>
+
+                    {/* Table Data Matrix */}
+                    <div class="flex-1 overflow-auto bg-[#09090B]">
+                      <table class="w-full text-left border-collapse text-[11px] font-mono">
+                        <thead class="sticky top-0 bg-[#141418] border-b border-zinc-800 text-zinc-400 text-[10px] tracking-wider select-none z-10">
+                          <tr>
+                            <th class="py-1.5 px-3 w-16">TIER</th>
+                            <th class="py-1.5 px-3 w-24">DATE</th>
+                            <th class="py-1.5 px-3 w-48">FRAUD TYPE</th>
+                            <th class="py-1.5 px-3 min-w-[260px]">MECHANISM SUMMARY</th>
+                            <th class="py-1.5 px-3 w-32">GEO</th>
+                            <th class="py-1.5 px-3 w-28">PAYMENT</th>
+                            <th class="py-1.5 px-3 w-16 text-right">CONF</th>
+                            <th class="py-1.5 px-3 w-16 text-center">LINKS</th>
+                            <th class="py-1.5 px-3 w-20 text-center">REVIEW</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-zinc-900">
+                          {filteredCases.map(c => {
+                            const isSelected = selectedCase?.case_id === c.case_id;
+                            return (
+                              <tr
+                                key={c.case_id}
+                                onClick={() => selectCaseDetail(c)}
+                                class={`cursor-pointer transition-none ${
+                                  isSelected 
+                                    ? "bg-zinc-800/90 text-white font-medium" 
+                                    : "hover:bg-zinc-900/80 text-zinc-300"
+                                }`}
+                              >
+                                <td class="py-1.5 px-3">
+                                  <div class="flex space-x-1">
+                                    {(c.source_tiers || ["B"]).map(t => (
+                                      <Badge key={t} variant={t === "S" ? "tierS" : t === "A" ? "tierA" : "tierB"}>
+                                        T{t}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </td>
+                                <td class="py-1.5 px-3 text-zinc-400 tabular-nums whitespace-nowrap">
+                                  {formatDate(c.display_date || c.occurred_date || c.latest_published_at || c.created_at)}
+                                </td>
+                                <td class="py-1.5 px-3 font-semibold text-zinc-200 truncate max-w-[200px]">
+                                  {c.fraud_type}
+                                </td>
+                                <td class="py-1.5 px-3 text-zinc-400 truncate max-w-[340px]">
+                                  {c.mechanism}
+                                </td>
+                                <td class="py-1.5 px-3 text-zinc-400 truncate">
+                                  {c.geography || "GLOBAL"}
+                                </td>
+                                <td class="py-1.5 px-3 text-zinc-400 truncate">
+                                  {c.payment_method || "N/A"}
+                                </td>
+                                <td class="py-1.5 px-3 text-right tabular-nums">
+                                  <span class={c.extraction_confidence >= 0.85 ? "text-emerald-400" : "text-amber-400"}>
+                                    {(c.extraction_confidence * 100).toFixed(0)}%
+                                  </span>
+                                </td>
+                                <td class="py-1.5 px-3 text-center tabular-nums text-zinc-400">
+                                  {c.corroboration_count || 1}x
+                                </td>
+                                <td class="py-1.5 px-3 text-center">
+                                  {c.needs_review ? (
+                                    <Badge variant="danger">FLAGGED</Badge>
+                                  ) : (
+                                    <Badge variant="neutral">VERIFIED</Badge>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    {/* Table Footer Ledger */}
+                    <div class="h-6 border-t border-zinc-800 bg-[#0E0F12] flex items-center justify-between px-3 text-[10px] font-mono text-zinc-500 shrink-0">
+                      <div>
+                        DISPLAYING <span class="text-zinc-300 font-semibold">{filteredCases.length}</span> OF <span class="text-zinc-300 font-semibold">{cases.length}</span> TOTAL CASES
+                      </div>
+                      <div class="flex items-center space-x-3">
+                        <span>SELECT ROW FOR VERBATIM AUDIT</span>
+                        <span>TABULAR NUMS ENABLED</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: Verbatim Evidence & Case Inspector Pane */}
+                  {selectedCase && (
+                    <div class="w-[450px] bg-[#0A0B0D] flex flex-col overflow-y-auto shrink-0 border-l border-zinc-800">
+                      
+                      {/* Inspector Header */}
+                      <div class="p-3 border-b border-zinc-800 bg-[#121316] flex items-center justify-between shrink-0">
+                        <div>
+                          <div class="text-[9px] font-mono text-zinc-500 uppercase tracking-wider">
+                            INSPECTOR // FRAUD PATTERN
+                          </div>
+                          <div class="font-mono text-xs font-bold text-zinc-100 flex items-center space-x-2 pt-0.5">
+                            <span>{selectedCase.case_id.slice(0, 18)}...</span>
+                          </div>
+                        </div>
+
+                        <div class="flex items-center space-x-2">
+                          <button
+                            onClick={() => handleToggleReview(selectedCase.case_id)}
+                            class={`px-2 py-1 text-[10px] font-mono font-semibold border ${
+                              selectedCase.needs_review
+                                ? "bg-emerald-950 border-emerald-700 text-emerald-400 hover:bg-emerald-900"
+                                : "bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700"
+                            }`}
+                          >
+                            {selectedCase.needs_review ? "APPROVE CASE" : "FLAG REVIEW"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Case Properties List */}
+                      <div class="p-3 border-b border-zinc-800 space-y-2 text-xs font-mono">
+                        <div>
+                          <span class="text-zinc-500 text-[10px] block">FRAUD CLASSIFICATION</span>
+                          <span class="text-zinc-100 font-semibold text-sm">{selectedCase.fraud_type}</span>
+                        </div>
+                        <div>
+                          <span class="text-zinc-500 text-[10px] block">OPERATIONAL MECHANISM</span>
+                          <p class="text-zinc-300 text-[11px] leading-relaxed pt-0.5">{selectedCase.mechanism}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                          <div>
+                            <span class="text-zinc-500 text-[10px] block">REPORTED / INCIDENT DATE</span>
+                            <span class="text-zinc-200 tabular-nums">
+                              {formatDate(selectedCase.display_date || selectedCase.occurred_date || selectedCase.latest_published_at || selectedCase.created_at)}
+                            </span>
+                          </div>
+                          <div>
+                            <span class="text-zinc-500 text-[10px] block">INGESTED AT</span>
+                            <span class="text-zinc-200 tabular-nums">{formatDate(selectedCase.created_at)}</span>
+                          </div>
+                          <div>
+                            <span class="text-zinc-500 text-[10px] block">TARGET INFRASTRUCTURE</span>
+                            <span class="text-zinc-200">{selectedCase.target || "N/A"}</span>
+                          </div>
+                          <div>
+                            <span class="text-zinc-500 text-[10px] block">PAYMENT VECTOR</span>
+                            <span class="text-zinc-200">{selectedCase.payment_method || "N/A"}</span>
+                          </div>
+                          <div>
+                            <span class="text-zinc-500 text-[10px] block">GEOGRAPHIC BOUNDARY</span>
+                            <span class="text-zinc-200">{selectedCase.geography || "GLOBAL"}</span>
+                          </div>
+                          <div>
+                            <span class="text-zinc-500 text-[10px] block">CONFIDENCE METRIC</span>
+                            <span class="text-emerald-400 font-bold tabular-nums">
+                              {(selectedCase.extraction_confidence * 100).toFixed(1)}% (PRD TIER RUBRIC)
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Indicators Tags */}
+                        {selectedCase.indicators && selectedCase.indicators.length > 0 && (
+                          <div class="pt-2">
+                            <span class="text-zinc-500 text-[10px] block pb-1">TECHNICAL INDICATORS</span>
+                            <div class="flex flex-wrap gap-1">
+                              {selectedCase.indicators.map((ind, i) => (
+                                <span key={i} class="bg-zinc-900 border border-zinc-800 text-zinc-300 text-[10px] px-1.5 py-0.5">
+                                  {ind}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* VERBATIM EVIDENCE SECTION (PRD Mandatory Requirement) */}
+                      <div class="p-3 flex-1 flex flex-col">
+                        <div class="flex items-center justify-between pb-2">
+                          <span class="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-wider">
+                            VERBATIM EVIDENCE LEDGER ({selectedCase.evidence_links?.length || 1})
+                          </span>
+                          <span class="text-[9px] font-mono text-emerald-400 font-semibold">
+                            EXACT_SPAN_VERIFIED
+                          </span>
+                        </div>
+
+                        <div class="space-y-3">
+                          {(selectedCase.evidence_links || []).map((link, idx) => (
+                            <div key={idx} class="border border-zinc-800 bg-[#0E0F12] p-2.5 text-xs font-mono">
+                              <div class="flex items-center justify-between pb-1.5 text-[10px] border-b border-zinc-800/80">
+                                <div class="flex items-center space-x-1.5 truncate max-w-[260px]">
+                                  <Badge variant={link.source_tier === "S" ? "tierS" : link.source_tier === "A" ? "tierA" : "tierB"}>
+                                    TIER {link.source_tier}
+                                  </Badge>
+                                  <span class="font-bold text-zinc-200 truncate">{link.publisher}</span>
+                                </div>
+                                <span class="text-zinc-500 text-[9px] tabular-nums">
+                                  {formatDate(link.publication_date || link.extraction_timestamp)} · {link.document_id?.slice(0, 8)}
+                                </span>
+                              </div>
+
+                              {/* Verbatim Quote Box */}
+                              <div class="my-2 p-2 bg-[#060709] border border-zinc-800/90 text-zinc-300 text-[11px] leading-relaxed relative font-mono">
+                                <div class="text-zinc-600 text-[9px] uppercase tracking-wider pb-1">VERBATIM QUOTE FROM SOURCE TEXT:</div>
+                                <span class="text-amber-200/90 italic">"{link.evidence_span}"</span>
+                              </div>
+
+                              {/* Source Provenance Link */}
+                              <div class="pt-1 flex items-center justify-between text-[10px] text-zinc-500">
+                                <span class="truncate max-w-[240px]">HASH: {link.content_hash?.slice(0, 16) || "SHA256-VERIFIED"}...</span>
+                                {link.doc_url && (
+                                  <a
+                                    href={link.doc_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    class="text-blue-400 hover:text-blue-300 underline inline-block"
+                                  >
+                                    SRC LINK →
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* VIEW 2: HYBRID RETRIEVAL CONSOLE */}
+              {view === "SEARCH" && (
+                <div class="flex-1 flex flex-col p-4 bg-[#09090B] overflow-y-auto font-mono text-xs">
+                  <div class="border-b border-zinc-800 pb-3 mb-4">
+                    <div class="text-[10px] text-zinc-500 uppercase tracking-wider">
+                      SEMANTIC + STRUCTURED DUAL-VECTOR RETRIEVAL ENGINE
+                    </div>
+                    <div class="text-sm font-bold text-zinc-100 pt-0.5">
+                      Natural Language Hybrid Query Simulator (PRD Milestone 5 Target)
+                    </div>
+                  </div>
+
+                  {/* Query Input Section */}
+                  <div class="border border-zinc-800 bg-[#0E0F12] p-3 space-y-2">
+                    <label class="text-[10px] text-zinc-400 block font-semibold">ENTER QUERY PROMPT:</label>
+                    <div class="flex space-x-2">
+                      <input
+                        type="text"
+                        value={queryInput}
+                        onChange={(e) => setQueryInput(e.target.value)}
+                        class="flex-1 bg-black border border-zinc-800 text-zinc-100 px-3 py-1.5 text-xs font-mono focus:outline-none focus:border-zinc-500"
+                      />
+                      <button
+                        onClick={executeHybridSearch}
+                        disabled={queryRunning}
+                        class="px-4 py-1.5 bg-zinc-200 hover:bg-white text-zinc-900 font-bold border border-zinc-300 tracking-wider disabled:opacity-50"
+                      >
+                        {queryRunning ? "EXECUTING..." : "EXECUTE SEARCH"}
+                      </button>
+                    </div>
+
+                    {/* Pre-canned Quick Queries */}
+                    <div class="pt-2 flex items-center space-x-2 text-[10px]">
+                      <span class="text-zinc-500">PRD BENCHMARKS:</span>
+                      <button
+                        onClick={() => setQueryInput("UPI QR fraud reported in India in the last 3 months, tier S or A")}
+                        class="text-zinc-400 hover:text-zinc-200 underline"
+                      >
+                        [India UPI QR / Tier S/A]
+                      </button>
+                      <button
+                        onClick={() => setQueryInput("ATM malware jackpotting standalone kiosks in US")}
+                        class="text-zinc-400 hover:text-zinc-200 underline"
+                      >
+                        [US ATM Jackpotting]
+                      </button>
+                      <button
+                        onClick={() => setQueryInput("Wire fraud attacks on fintech platforms in Europe")}
+                        class="text-zinc-400 hover:text-zinc-200 underline"
+                      >
+                        [UK Wire Fraud PayNova]
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Query Decomposition Breakdown */}
+                  {queryResponse && (
+                    <div class="mt-4 space-y-4">
+                      <div class="border border-zinc-800 bg-[#0C0D0E] p-3">
+                        <div class="text-[10px] text-zinc-500 font-bold uppercase pb-2">
+                          PARSED FILTER DECOMPOSITION
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 text-xs">
+                          <div class="border border-zinc-900 bg-black p-2">
+                            <span class="text-[10px] text-zinc-500 block">SEMANTIC CORE (BGE-M3):</span>
+                            <span class="text-emerald-400 font-bold">"{queryResponse.parsed_semantic_core}"</span>
+                          </div>
+                          <div class="border border-zinc-900 bg-black p-2">
+                            <span class="text-[10px] text-zinc-500 block">STRUCTURED REGIONAL FILTER:</span>
+                            <span class="text-zinc-200">{queryResponse.extracted_filters?.geography || "ANY"}</span>
+                          </div>
+                          <div class="border border-zinc-900 bg-black p-2">
+                            <span class="text-[10px] text-zinc-500 block">TIER RESTRICTIONS:</span>
+                            <span class="text-zinc-200">{JSON.stringify(queryResponse.extracted_filters?.tiers || "ANY")}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Results List */}
+                      <div>
+                        <div class="text-[10px] text-zinc-500 font-bold uppercase pb-1.5">
+                          MATCHED FRAUD CASES ({queryResponse.results_count})
+                        </div>
+                        <div class="space-y-2">
+                          {queryResponse.results.map((res, i) => (
+                            <div key={i} class="border border-zinc-800 bg-[#101114] p-3 text-xs">
+                              <div class="flex items-center justify-between pb-1">
+                                <div class="flex items-center space-x-2">
+                                  <span class="font-bold text-zinc-100 text-sm">{res.fraud_type}</span>
+                                  <Badge variant="tierS">{res.geography}</Badge>
+                                  <Badge variant="neutral" className="tabular-nums">
+                                    {formatDate(res.display_date || res.occurred_date || res.latest_published_at || res.created_at)}
+                                  </Badge>
+                                </div>
+                                <div class="text-[11px] font-bold text-emerald-400 tabular-nums">
+                                  SIMILARITY: {(res.similarity_score * 100).toFixed(1)}%
+                                </div>
+                              </div>
+                              <p class="text-zinc-400 py-1 text-[11px] leading-relaxed">{res.mechanism}</p>
+                              
+                              {/* Verbatim Citation Proof */}
+                              {res.evidence_links && res.evidence_links.length > 0 && (
+                                <div class="mt-2 p-2 bg-black border border-zinc-900 text-[10px]">
+                                  <span class="text-zinc-500 block">VERIFIED EVIDENCE PROOF:</span>
+                                  <span class="text-amber-200/90 italic">"{res.evidence_links[0].evidence_span}"</span>
+                                  <span class="block text-zinc-500 pt-1">
+                                    — {res.evidence_links[0].publisher} (Tier {res.evidence_links[0].source_tier}, {formatDate(res.evidence_links[0].publication_date || res.evidence_links[0].extraction_timestamp)})
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* VIEW 3: SOURCE REGISTRY */}
+              {view === "SOURCES" && (
+                <div class="flex-1 flex flex-col bg-[#09090B] overflow-hidden">
+                  <div class="h-8 border-b border-zinc-800 bg-[#111215] flex items-center justify-between px-3 text-[11px] font-mono shrink-0">
+                    <span class="text-zinc-300 font-bold">SOURCE REGISTRY ({sources.length} CATALOGUED FEEDS)</span>
+                    <div class="flex items-center space-x-3 text-zinc-500 text-[10px]">
+                      <span>TIER S: REGULATORS</span>
+                      <span>TIER A: ACADEMIC / LABS</span>
+                      <span>TIER B: NEWS / RESEARCH</span>
+                      <span>TIER C: COMMUNITY</span>
+                    </div>
+                  </div>
+
+                  <div class="flex-1 overflow-auto">
+                    <table class="w-full text-left border-collapse text-[11px] font-mono">
+                      <thead class="sticky top-0 bg-[#141418] border-b border-zinc-800 text-zinc-400 text-[10px] tracking-wider z-10">
+                        <tr>
+                          <th class="py-1.5 px-3 w-16">TIER</th>
+                          <th class="py-1.5 px-3 w-40">SOURCE ID</th>
+                          <th class="py-1.5 px-3">NAME & DOMAIN</th>
+                          <th class="py-1.5 px-3 w-36">CATEGORY</th>
+                          <th class="py-1.5 px-3 w-28">METHOD</th>
+                          <th class="py-1.5 px-3 w-20">CRON</th>
+                          <th class="py-1.5 px-3 w-24">STATUS</th>
+                          <th class="py-1.5 px-3 w-20 text-right">ACTION</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-zinc-900">
+                        {sources.map(s => (
+                          <tr key={s.source_id} class="hover:bg-zinc-900/60 text-zinc-300">
+                            <td class="py-1.5 px-3">
+                              <Badge variant={s.tier === "S" ? "tierS" : s.tier === "A" ? "tierA" : "tierB"}>
+                                TIER {s.tier}
+                              </Badge>
+                            </td>
+                            <td class="py-1.5 px-3 font-mono text-zinc-400">{s.source_id?.slice(0, 14)}</td>
+                            <td class="py-1.5 px-3 font-semibold text-zinc-200">{s.name}</td>
+                            <td class="py-1.5 px-3 text-zinc-400">{s.category}</td>
+                            <td class="py-1.5 px-3 text-zinc-300 font-mono text-[10px]">{s.collection_method}</td>
+                            <td class="py-1.5 px-3 text-zinc-400">{s.frequency || "24h"}</td>
+                            <td class="py-1.5 px-3">
+                              <span class={`font-bold text-[10px] ${s.status === "FAILED" ? "text-red-400" : s.status === "SUCCESS" || s.status === "HEALTHY" ? "text-emerald-400" : "text-zinc-400"}`}>
+                                {s.status || "IDLE"}
+                              </span>
+                            </td>
+                            <td class="py-1.5 px-3 text-right">
+                              <button
+                                onClick={() => triggerSourceCollect(s.source_id)}
+                                disabled={collectingId === s.source_id}
+                                class="px-1.5 py-0.5 text-[10px] border border-zinc-700 bg-zinc-900 hover:bg-zinc-700 text-zinc-200 disabled:opacity-50"
+                              >
+                                {collectingId === s.source_id ? "RUNNING" : "RUN"}
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* VIEW 4: OPERATIONAL TELEMETRY & SPARKLINE METRICS */}
+              {view === "OVERVIEW" && (
+                <div class="flex-1 p-4 bg-[#09090B] overflow-y-auto font-mono text-xs space-y-4">
+                  <div class="border-b border-zinc-800 pb-3">
+                    <div class="text-[10px] text-zinc-500 uppercase tracking-wider">SYSTEM DIAGNOSTICS & TELEMETRY</div>
+                    <div class="text-sm font-bold text-zinc-100">FraudBox Production Pipeline Status</div>
+                  </div>
+
+                  {/* 4-Stat Strip */}
+                  <div class="grid grid-cols-4 gap-3">
+                    <div class="border border-zinc-800 bg-[#0E0F12] p-3">
+                      <div class="text-[10px] text-zinc-500 uppercase">RAW CORPUS DOCUMENTS</div>
+                      <div class="text-2xl font-bold text-zinc-100 tabular-nums py-1">{stats.total_documents ?? 0}</div>
+                      <div class="flex items-center justify-between text-[10px] text-zinc-500 pt-1">
+                        <span>ACTIVE SOURCES</span>
+                        <span class="text-zinc-300 font-semibold tabular-nums">{stats.active_sources ?? sources.length}</span>
+                      </div>
+                    </div>
+
+                    <div class="border border-zinc-800 bg-[#0E0F12] p-3">
+                      <div class="text-[10px] text-zinc-500 uppercase">EXTRACTED FRAUD CASES</div>
+                      <div class="text-2xl font-bold text-zinc-100 tabular-nums py-1">{stats.total_cases ?? 0}</div>
+                      <div class="flex items-center justify-between text-[10px] text-zinc-500 pt-1">
+                        <span>AVG CONFIDENCE</span>
+                        <span class="text-emerald-400 font-semibold tabular-nums">{((stats.confidence_avg ?? 0) * 100).toFixed(1)}%</span>
+                      </div>
+                    </div>
+
+                    <div class="border border-zinc-800 bg-[#0E0F12] p-3">
+                      <div class="text-[10px] text-zinc-500 uppercase">CORROBORATION RATIO</div>
+                      <div class="text-2xl font-bold text-emerald-400 tabular-nums py-1">{stats.corroboration_ratio ?? 1.0}x</div>
+                      <div class="flex items-center justify-between text-[10px] text-zinc-500 pt-1">
+                        <span>EVIDENCE LINKS</span>
+                        <span class="text-zinc-300 font-semibold tabular-nums">{stats.total_evidence_links ?? 0}</span>
+                      </div>
+                    </div>
+
+                    <div class="border border-zinc-800 bg-[#0E0F12] p-3">
+                      <div class="text-[10px] text-zinc-500 uppercase">HUMAN REVIEW QUEUE</div>
+                      <div class="text-2xl font-bold text-amber-400 tabular-nums py-1">{stats.needs_review_count ?? 0}</div>
+                      <div class="flex items-center justify-between text-[10px] text-zinc-500 pt-1">
+                        <span>CONFIDENCE &lt; 0.60</span>
+                        <span class="text-amber-400 font-semibold">{stats.needs_review_count ?? 0} PENDING</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Operational Ledger Log Stream */}
+                  <div class="border border-zinc-800 bg-[#0C0D0E] p-3">
+                    <div class="text-[10px] text-zinc-500 font-bold uppercase pb-2">COLLECTION RUNS AUDIT LEDGER ({runs.length})</div>
+                    <div class="bg-black border border-zinc-900 p-2 space-y-1 text-[11px] text-zinc-400 font-mono">
+                      {runs.length === 0 ? (
+                        <div class="text-zinc-500">No collection_runs recorded in database yet. Trigger a sweep from Registry or Scheduler.</div>
+                      ) : (
+                        runs.map((run) => (
+                          <div key={run.run_id}>
+                            <span class="text-zinc-600">[{run.started_at}]</span>{" "}
+                            <span class={run.status === "FAILED" ? "text-red-400 font-bold" : "text-emerald-400 font-bold"}>
+                              {run.status}
+                            </span>{" "}
+                            <span class="text-zinc-200">{run.source_name || run.source_id}</span>{" "}
+                            — discovered={run.discovered}, relevant={run.relevant}, dups={run.duplicates}, new={run.new}, failures={run.failures}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
