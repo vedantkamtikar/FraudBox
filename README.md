@@ -50,7 +50,7 @@ Fraud-detection models are traditionally benchmarked against static historical d
                   ┌────────────────────────┴────────────────────────┐
                   ▼                                                 ▼
            [Hybrid Retrieval]                            [Enterprise Terminal UI]
-      (Semantic Vector + SQL Filters)                     (Bloomberg/Datadog-Style)
+      (Semantic Vector + SQL Filters)                    
 ```
 
 ---
