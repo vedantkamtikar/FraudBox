@@ -18,8 +18,16 @@ SQLITE_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "fraudbox.db"
 _PG_AVAIL_CACHE = {"ts": 0.0, "val": False}
 
 
+def get_sqlite_db_path() -> Path:
+    """Resolve active SQLite database path, supporting FRAUDBOX_SQLITE_PATH for isolated tests."""
+    override = os.getenv("FRAUDBOX_SQLITE_PATH", "").strip()
+    return Path(override) if override else SQLITE_DB_PATH
+
+
 def is_postgres_available() -> bool:
     """Check if PostgreSQL server is actively listening and accessible (cached 30s)."""
+    if os.getenv("FRAUDBOX_SQLITE_PATH", "").strip():
+        return False
     now = time.monotonic()
     if now - _PG_AVAIL_CACHE["ts"] < 30.0:
         return _PG_AVAIL_CACHE["val"]
@@ -151,6 +159,8 @@ def init_sqlite_db(db_path: Path):
             target TEXT,
             payment_method TEXT,
             indicators TEXT DEFAULT '[]',
+            canonical_category TEXT,
+            iocs TEXT DEFAULT '{}',
             geography TEXT,
             occurred_date TIMESTAMP,
             extraction_confidence REAL,
@@ -193,8 +203,48 @@ def init_sqlite_db(db_path: Path):
             errors TEXT DEFAULT '[]',
             status TEXT DEFAULT 'RUNNING'
         );
+
+        CREATE TABLE IF NOT EXISTS scan_jobs (
+            job_id TEXT PRIMARY KEY,
+            mode TEXT NOT NULL,
+            query TEXT,
+            tier TEXT,
+            status TEXT DEFAULT 'RUNNING',
+            sources_scanned INTEGER DEFAULT 0,
+            discovered INTEGER DEFAULT 0,
+            relevant INTEGER DEFAULT 0,
+            new INTEGER DEFAULT 0,
+            extracted_cases INTEGER DEFAULT 0,
+            errors TEXT DEFAULT '[]',
+            started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            ended_at TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS alert_events (
+            alert_id TEXT PRIMARY KEY,
+            case_id TEXT NOT NULL REFERENCES fraud_cases(case_id),
+            rule_name TEXT NOT NULL,
+            severity TEXT NOT NULL,
+            message TEXT NOT NULL,
+            dispatched INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS synthetic_scenarios (
+            scenario_id TEXT PRIMARY KEY,
+            case_id TEXT NOT NULL REFERENCES fraud_cases(case_id),
+            title TEXT NOT NULL,
+            difficulty TEXT DEFAULT 'medium',
+            scenario_payload TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
         """
     )
+    existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(fraud_cases);").fetchall()}
+    if "canonical_category" not in existing_cols:
+        cur.execute("ALTER TABLE fraud_cases ADD COLUMN canonical_category TEXT;")
+    if "iocs" not in existing_cols:
+        cur.execute("ALTER TABLE fraud_cases ADD COLUMN iocs TEXT DEFAULT '{}';")
     conn.commit()
     conn.close()
 
@@ -215,8 +265,9 @@ def get_db_cursor(commit: bool = True):
         finally:
             conn.close()
     else:
-        init_sqlite_db(SQLITE_DB_PATH)
-        conn = sqlite3.connect(str(SQLITE_DB_PATH), timeout=30.0)
+        db_path = get_sqlite_db_path()
+        init_sqlite_db(db_path)
+        conn = sqlite3.connect(str(db_path), timeout=30.0)
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute("PRAGMA busy_timeout = 30000;")
         conn.row_factory = sqlite3.Row
@@ -236,8 +287,9 @@ def get_connection():
     """Return active database connection (PostgreSQL if available, else SQLite)."""
     if is_postgres_available():
         return get_postgres_connection()
-    init_sqlite_db(SQLITE_DB_PATH)
-    conn = sqlite3.connect(str(SQLITE_DB_PATH))
+    db_path = get_sqlite_db_path()
+    init_sqlite_db(db_path)
+    conn = sqlite3.connect(str(db_path))
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -255,4 +307,4 @@ def run_sql_file(file_path: str):
         finally:
             conn.close()
     else:
-        init_sqlite_db(SQLITE_DB_PATH)
+        init_sqlite_db(get_sqlite_db_path())

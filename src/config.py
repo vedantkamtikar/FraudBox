@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     # Serper Search API
     serper_api_key: str = Field(default="", validation_alias="SERPER_API_KEY")
 
+    # Optional Webhook Alerting
+    alert_webhook_url: str = Field(default="", validation_alias="ALERT_WEBHOOK_URL")
+
     @property
     def filter_model(self) -> str:
         return self.gemini_filter_model or self.gemini_model

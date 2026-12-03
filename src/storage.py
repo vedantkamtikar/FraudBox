@@ -15,6 +15,12 @@ LOCAL_STORAGE_DIR = Path(__file__).resolve().parent.parent / "data" / "artifacts
 _MINIO_AVAIL_CACHE = {"ts": 0.0, "val": False}
 
 
+def get_local_storage_dir() -> Path:
+    """Resolve artifact directory, supporting FRAUDBOX_ARTIFACTS_DIR override for tests."""
+    override = os.getenv("FRAUDBOX_ARTIFACTS_DIR", "").strip()
+    return Path(override) if override else LOCAL_STORAGE_DIR
+
+
 def is_minio_available() -> bool:
     """Check if MinIO server is reachable using a fast TCP probe (cached 30s)."""
     now = time.monotonic()
@@ -63,7 +69,7 @@ def ensure_bucket_exists(bucket_name: str = None) -> bool:
             client.make_bucket(bucket)
         return True
     else:
-        bucket_dir = LOCAL_STORAGE_DIR / bucket
+        bucket_dir = get_local_storage_dir() / bucket
         bucket_dir.mkdir(parents=True, exist_ok=True)
         return True
 
@@ -88,7 +94,7 @@ def store_artifact(
         )
         return f"s3://{bucket}/{object_name}"
     else:
-        file_path = LOCAL_STORAGE_DIR / bucket / object_name
+        file_path = get_local_storage_dir() / bucket / object_name
         file_path.parent.mkdir(parents=True, exist_ok=True)
         with open(file_path, "wb") as f:
             f.write(data)

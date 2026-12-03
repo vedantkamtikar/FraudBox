@@ -7,6 +7,7 @@ from src.collectors.arxiv import fetch_arxiv_papers
 from src.collectors.rss import fetch_rss_feed
 from src.collectors.search import fetch_search_news
 from src.collectors.ocr import fetch_and_extract_pdf
+from src.collectors.web_article import fetch_article_text
 from src.pipeline.nodes.cleaner import clean_document_node
 from src.pipeline.nodes.filter import filter_relevance_node
 from src.embeddings import generate_embeddings_batch
@@ -14,7 +15,7 @@ from src.pipeline.nodes.storage import store_documents_node
 from src.pipeline.runner import start_collection_run, finish_collection_run
 from src.dedup.engine import DeduplicationEngine
 from src.dedup.manager import (
-    fetch_candidate_documents_with_groups,
+    find_top_k_similar_documents,
     get_document_group,
     create_duplicate_group,
     add_document_to_group,
@@ -74,17 +75,29 @@ def fetch_node(state: PipelineState) -> PipelineState:
 
     try:
         raw_items = _collect_for_source(source)
-        # Enrich direct regulator/report PDF links lacking sufficient abstract text
+        # Enrich direct PDF links via OCR and short RSS/Search HTML links with full article text
         for item in raw_items:
-            url = (item.get("url") or "").lower()
-            if url.endswith(".pdf") and len((item.get("abstract") or "").strip()) < 60 and item.get("document_type") != "academic_paper":
+            url = (item.get("url") or "").strip()
+            url_lower = url.lower()
+            abstract = (item.get("abstract") or "").strip()
+            doc_type = item.get("document_type")
+            if url_lower.endswith(".pdf") and len(abstract) < 60 and doc_type != "academic_paper":
                 try:
-                    pdf_text = fetch_and_extract_pdf(item["url"])
+                    pdf_text = fetch_and_extract_pdf(url)
                     if pdf_text:
                         item["abstract"] = pdf_text
                         item["document_type"] = "pdf"
                 except Exception as pdf_err:
-                    logger.warning(f"PDF extraction failed for {item['url']}: {pdf_err}")
+                    logger.warning(f"PDF extraction failed for {url}: {pdf_err}")
+            elif url_lower.startswith(("http://", "https://")) and not url_lower.endswith(".pdf") and doc_type != "academic_paper" and len(abstract) < 400:
+                article = fetch_article_text(url, title=item.get("title", ""))
+                if article.get("text"):
+                    item["abstract"] = article["text"]
+                    item["document_type"] = "html"
+                    if article.get("raw_ref"):
+                        item["raw_content"] = article["raw_ref"]
+                    if article.get("published_date"):
+                        item["published_date"] = article["published_date"]
     except Exception as e:
         logger.error(f"Error fetching from source '{source.get('name')}': {e}")
         raw_items = []
@@ -165,7 +178,8 @@ def dedup_node(state: PipelineState) -> PipelineState:
         return {**state, "grouped_items": [], "stats": stats, "errors": errors}
 
     engine = DeduplicationEngine()
-    candidate_docs, doc_group_map = fetch_candidate_documents_with_groups(limit=200)
+    batch_candidates: List[Dict[str, Any]] = []
+    batch_group_map: Dict[str, str] = {}
     grouped_items = []
 
     for doc in stored_items:
@@ -181,8 +195,13 @@ def dedup_node(state: PipelineState) -> PipelineState:
             })
             continue
 
-        filtered_candidates = [c for c in candidate_docs if str(c["document_id"]) != doc_id]
-        classification = engine.classify(doc, filtered_candidates, doc_group_map=doc_group_map)
+        db_candidates, db_group_map = find_top_k_similar_documents(doc, exclude_doc_id=doc_id, k=25)
+        merged_group_map = {**db_group_map, **batch_group_map}
+        seen_ids = {str(c["document_id"]) for c in db_candidates}
+        filtered_candidates = list(db_candidates) + [
+            c for c in batch_candidates if str(c["document_id"]) != doc_id and str(c["document_id"]) not in seen_ids
+        ]
+        classification = engine.classify(doc, filtered_candidates, doc_group_map=merged_group_map)
         dup_type = classification.duplicate_type
         matched_doc_id = classification.matched_document_id
         group_id = classification.matched_group_id
@@ -191,7 +210,7 @@ def dedup_node(state: PipelineState) -> PipelineState:
         if dup_type in ("exact", "near"):
             if not group_id and matched_doc_id:
                 group_id = create_duplicate_group(matched_doc_id, duplicate_type="primary")
-                doc_group_map[matched_doc_id] = group_id
+                batch_group_map[matched_doc_id] = group_id
             if group_id:
                 add_document_to_group(group_id, doc_id, duplicate_type=dup_type)
             dup_count += 1
@@ -199,7 +218,7 @@ def dedup_node(state: PipelineState) -> PipelineState:
         elif dup_type == "same_event":
             if not group_id and matched_doc_id:
                 group_id = create_duplicate_group(matched_doc_id, duplicate_type="primary")
-                doc_group_map[matched_doc_id] = group_id
+                batch_group_map[matched_doc_id] = group_id
             if group_id:
                 add_document_to_group(group_id, doc_id, duplicate_type="same_event")
             else:
@@ -210,8 +229,8 @@ def dedup_node(state: PipelineState) -> PipelineState:
             group_id = create_duplicate_group(doc_id, duplicate_type="primary")
             skip_extraction = False
 
-        doc_group_map[doc_id] = group_id
-        candidate_docs.append(doc)
+        batch_group_map[doc_id] = group_id
+        batch_candidates.append(doc)
         grouped_items.append({
             "document": doc,
             "group_id": group_id,
@@ -276,6 +295,7 @@ def finalize_node(state: PipelineState) -> PipelineState:
     stats.setdefault("relevant", len(relevant_items))
     stats.setdefault("duplicates", 0)
     stats.setdefault("new", 0)
+    stats["extracted"] = len(state.get("extracted_cases", []))
     stats["failures"] = len(errors)
 
     if run_id and run_id != "local-run" and source_id:

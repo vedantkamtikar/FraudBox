@@ -3,6 +3,7 @@ import re
 import logging
 from datetime import datetime, timezone, timedelta
 from typing import List, Dict, Any, Optional, Tuple
+import numpy as np
 from src.db import get_db_cursor, is_postgres_available
 from src.embeddings import generate_embedding
 from src.dedup.signals import cosine_similarity, parse_date
@@ -15,6 +16,7 @@ GEO_ALIASES = {
     "us": ("us", "usa", "united states", "texas", "houston", "new york"),
     "europe": ("europe", "eu", "sepa"),
     "australia": ("australia", "sydney", "melbourne"),
+    "singapore": ("singapore", "sg"),
 }
 
 PAYMENT_HINTS = {
@@ -24,6 +26,13 @@ PAYMENT_HINTS = {
     "atm": "atm",
     "ach": "ach",
     "card": "card",
+    "brokerage": "brokerage",
+    "trading": "trading",
+    "forex": "forex",
+    "demat": "demat",
+    "crypto": "crypto",
+    "options": "options",
+    "futures": "futures",
 }
 
 
@@ -207,21 +216,45 @@ def hybrid_search_fraud_cases(
 
     scored_results = []
     now = datetime.now(timezone.utc)
+    filtered_cases: List[Dict[str, Any]] = []
+    sqlite_embs: List[List[float]] = []
+    sqlite_emb_indices: List[int] = []
 
     for case in cases_map.values():
         if not _case_matches_filters(case, filters, now):
             continue
-
-        if case.get("pg_similarity") is not None:
-            sim = float(case["pg_similarity"])
-        else:
+        idx = len(filtered_cases)
+        filtered_cases.append(case)
+        if case.get("pg_similarity") is None and query_vector:
             case_emb = case.get("embedding")
             if isinstance(case_emb, str):
                 try:
                     case_emb = json.loads(case_emb)
                 except Exception:
                     case_emb = None
-            sim = cosine_similarity(query_vector, case_emb) if (case_emb and query_vector) else 0.50
+            if isinstance(case_emb, list) and len(case_emb) == len(query_vector):
+                sqlite_embs.append(case_emb)
+                sqlite_emb_indices.append(idx)
+
+    sqlite_sims: Dict[int, float] = {}
+    if sqlite_embs and query_vector:
+        mat = np.asarray(sqlite_embs, dtype=np.float32)
+        q = np.asarray(query_vector, dtype=np.float32)
+        q_norm = float(np.linalg.norm(q))
+        if q_norm > 0.0:
+            norms = np.linalg.norm(mat, axis=1)
+            denom = np.where(norms == 0.0, 1.0, norms * q_norm)
+            sims = (mat @ q) / denom
+            for pos, orig_idx in enumerate(sqlite_emb_indices):
+                sqlite_sims[orig_idx] = float(sims[pos])
+
+    for idx, case in enumerate(filtered_cases):
+        if case.get("pg_similarity") is not None:
+            sim = float(case["pg_similarity"])
+        elif idx in sqlite_sims:
+            sim = sqlite_sims[idx]
+        else:
+            sim = 0.50
 
         case_result = dict(case)
         case_result["similarity_score"] = round(sim, 4)

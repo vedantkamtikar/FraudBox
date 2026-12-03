@@ -27,6 +27,20 @@ FRAUD_KEYWORDS = [
     "ato",
     "synthetic identity",
     "chargeback fraud",
+    "trading fraud",
+    "securities fraud",
+    "market manipulation",
+    "insider trading",
+    "wash trading",
+    "pump and dump",
+    "front running",
+    "forex scam",
+    "fake trading app",
+    "investment fraud",
+    "boiler room",
+    "ponzi",
+    "crypto scam",
+    "options fraud",
 ]
 
 # TODO: tune - see PRD Section 9
@@ -46,6 +60,16 @@ HIGH_SIGNAL_FRAUD_PHRASES = [
     "account takeover",
     "synthetic identity",
     "chargeback fraud",
+    "trading fraud",
+    "securities fraud",
+    "market manipulation",
+    "insider trading",
+    "wash trading",
+    "pump and dump",
+    "front running",
+    "investment fraud",
+    "fake trading app",
+    "forex scam",
 ]
 
 
@@ -69,7 +93,8 @@ def keyword_relevance_score(text: str) -> float:
 _FRAUD_PROTOTYPE_VEC = None
 _FRAUD_PROTOTYPE_TEXT = (
     "Financial fraud scheme, payment scam, wire fraud, UPI QR tampering, account takeover, "
-    "synthetic identity theft, anti-money laundering, credit card fraud detection, unauthorized transaction."
+    "synthetic identity theft, anti-money laundering, credit card fraud detection, unauthorized transaction, "
+    "securities fraud, insider trading, wash trading, market manipulation, pump and dump, fake trading app, forex scam."
 )
 
 
@@ -108,7 +133,7 @@ def call_gemini_filter(text: str, title: str) -> Tuple[float, str]:
 
         prompt = f"""
 You are an expert fraud intelligence classifier evaluating documents for inclusion in a fraud detection knowledge base.
-Evaluate whether the following document is specifically relevant to fraud mechanisms, fraud detection methods, financial crimes, payment scams, or transaction abuse.
+Evaluate whether the following document is specifically relevant to fraud mechanisms, fraud detection methods, financial crimes, payment scams, transaction abuse, or securities/trading fraud (e.g., insider trading, wash trading, market manipulation, pump-and-dump, fake trading apps, forex/investment scams).
 
 Document Title: {title}
 Document Text:

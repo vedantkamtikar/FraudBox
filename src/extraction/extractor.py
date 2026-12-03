@@ -27,7 +27,14 @@ def extract_fallback_verbatim(text: str) -> ExtractedFraudCase:
     best_sentence = ""
     for s in sentences:
         s_lower = s.lower()
-        if any(w in s_lower for w in ["fraud", "breached", "compromised", "stolen", "scam", "jackpotting", "wire", "qr"]):
+        if any(
+            w in s_lower
+            for w in [
+                "fraud", "breached", "compromised", "stolen", "scam", "jackpotting",
+                "wire", "qr", "insider trading", "wash trading", "manipulation",
+                "pump and dump", "trading app", "securities",
+            ]
+        ):
             best_sentence = s
             break
     if not best_sentence and sentences:
@@ -36,7 +43,13 @@ def extract_fallback_verbatim(text: str) -> ExtractedFraudCase:
     text_lower = text.lower()
 
     # Determine fraud type
-    if "wire" in text_lower or "swift" in text_lower:
+    if any(k in text_lower for k in ("insider trading", "wash trading", "pump and dump", "market manipulation", "front running", "securities fraud")):
+        fraud_type = "Securities & Trading Fraud"
+        payment_method = "Brokerage / Trading Account"
+    elif any(k in text_lower for k in ("fake trading app", "forex scam", "trading scam", "trading fraud")):
+        fraud_type = "Fake Trading App / Investment Scam"
+        payment_method = "Brokerage / Bank Transfer"
+    elif "wire" in text_lower or "swift" in text_lower:
         fraud_type = "Wire Fraud"
         payment_method = "Wire Transfer"
     elif "qr" in text_lower or "upi" in text_lower:
@@ -86,9 +99,9 @@ def extract_fallback_verbatim(text: str) -> ExtractedFraudCase:
     elif any(k in text_lower for k in ["houston", "texas", "united states"]) or re.search(r"\b(us|usa)\b", text_lower):
         geography = "US - Texas"
 
-    # Occurred date
-    date_match = re.search(r"\b(202\d-[01]\d-[0-3]\d|october|september|earlier this week|tuesday)\b", text_lower)
-    occurred_date = date_match.group(0) if date_match else None
+    # Occurred date (only accept strict ISO YYYY-MM-DD in deterministic fallback)
+    date_match = re.search(r"\b(202\d-[01]\d-[0-3]\d)\b", text_lower)
+    occurred_date = date_match.group(1) if date_match else None
 
     return ExtractedFraudCase(
         fraud_type=fraud_type,

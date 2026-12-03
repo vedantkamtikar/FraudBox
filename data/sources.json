@@ -31,7 +31,7 @@
     "tier": "S",
     "country": "IN",
     "collection_method": "search",
-    "search_query": "site:sebi.gov.in (fraud OR scam OR advisory OR enforcement)",
+    "search_query": "site:sebi.gov.in (fraud OR scam OR \"insider trading\" OR \"market manipulation\" OR \"trading app\" OR enforcement)",
     "frequency": "12h",
     "enabled": true
   },
@@ -139,7 +139,7 @@
     "tier": "S",
     "country": "US",
     "collection_method": "search",
-    "search_query": "site:cftc.gov (fraud OR scam OR advisory OR enforcement)",
+    "search_query": "site:cftc.gov (fraud OR scam OR \"wash trading\" OR \"forex\" OR \"commodity\" OR enforcement)",
     "frequency": "12h",
     "enabled": true
   },
@@ -235,7 +235,7 @@
     "tier": "S",
     "country": "GLOBAL",
     "collection_method": "search",
-    "search_query": "site:fca.org.uk (fraud OR scam OR advisory OR enforcement)",
+    "search_query": "site:fca.org.uk (fraud OR scam OR \"unauthorised\" OR \"trading\" OR \"clone firm\" OR enforcement)",
     "frequency": "12h",
     "enabled": true
   },
@@ -872,6 +872,66 @@
     "country": "GLOBAL",
     "collection_method": "search",
     "search_query": "site:interpol.int (fraud OR scam OR advisory OR enforcement)",
+    "frequency": "12h",
+    "enabled": true
+  },
+  {
+    "name": "FINRA",
+    "domain": "www.finra.org",
+    "url": "https://www.finra.org/",
+    "category": "regulator",
+    "tier": "S",
+    "country": "US",
+    "collection_method": "search",
+    "search_query": "site:finra.org (fraud OR \"insider trading\" OR \"wash trading\" OR \"pump and dump\" OR disciplinary)",
+    "frequency": "12h",
+    "enabled": true
+  },
+  {
+    "name": "Monetary Authority of Singapore (MAS)",
+    "domain": "www.mas.gov.sg",
+    "url": "https://www.mas.gov.sg/",
+    "category": "regulator",
+    "tier": "S",
+    "country": "SG",
+    "collection_method": "search",
+    "search_query": "site:mas.gov.sg (\"investor alert\" OR \"market manipulation\" OR \"insider trading\" OR fraud OR enforcement)",
+    "frequency": "12h",
+    "enabled": true
+  },
+  {
+    "name": "ESMA",
+    "domain": "www.esma.europa.eu",
+    "url": "https://www.esma.europa.eu/",
+    "category": "regulator",
+    "tier": "S",
+    "country": "EU",
+    "collection_method": "search",
+    "search_query": "site:esma.europa.eu (\"market abuse\" OR \"market manipulation\" OR \"boiler room\" OR warning OR enforcement)",
+    "frequency": "12h",
+    "enabled": true
+  },
+  {
+    "name": "National Futures Association (NFA)",
+    "domain": "www.nfa.futures.org",
+    "url": "https://www.nfa.futures.org/",
+    "category": "regulator",
+    "tier": "S",
+    "country": "US",
+    "collection_method": "search",
+    "search_query": "site:nfa.futures.org (fraud OR \"forex\" OR \"commodity pool\" OR enforcement)",
+    "frequency": "12h",
+    "enabled": true
+  },
+  {
+    "name": "Global Trading & Brokerage Scam Intel",
+    "domain": "news.google.com",
+    "url": "https://news.google.com/",
+    "category": "news",
+    "tier": "B",
+    "country": "GLOBAL",
+    "collection_method": "search",
+    "search_query": "(\"fake trading app\" OR \"wash trading\" OR \"pump and dump\" OR \"insider trading\" OR \"forex scam\") (SEBI OR SEC OR CFTC OR FCA OR fraud)",
     "frequency": "12h",
     "enabled": true
   }

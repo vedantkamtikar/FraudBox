@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS documents (
 CREATE INDEX IF NOT EXISTS idx_documents_source_id ON documents(source_id);
 CREATE INDEX IF NOT EXISTS idx_documents_content_hash ON documents(content_hash);
 CREATE INDEX IF NOT EXISTS idx_documents_url ON documents(url);
+CREATE INDEX IF NOT EXISTS idx_documents_embedding_hnsw ON documents USING hnsw (embedding vector_cosine_ops);
 
 -- 3. Fraud Cases
 CREATE TABLE IF NOT EXISTS fraud_cases (
@@ -54,6 +55,8 @@ CREATE TABLE IF NOT EXISTS fraud_cases (
     target TEXT,
     payment_method TEXT,
     indicators JSONB DEFAULT '[]'::jsonb,
+    canonical_category TEXT,
+    iocs JSONB DEFAULT '{}'::jsonb,
     geography TEXT,
     occurred_date TIMESTAMPTZ,
     extraction_confidence FLOAT,
@@ -63,6 +66,8 @@ CREATE TABLE IF NOT EXISTS fraud_cases (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS idx_fraud_cases_embedding_hnsw ON fraud_cases USING hnsw (embedding vector_cosine_ops);
 
 -- 4. Fraud Case Links (Evidence Integrity: every case must link to >= 1 doc)
 CREATE TABLE IF NOT EXISTS fraud_case_links (
@@ -106,3 +111,41 @@ CREATE TABLE IF NOT EXISTS collection_runs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_collection_runs_source ON collection_runs(source_id);
+
+-- 7. Ad-hoc Scan Jobs (Persistent background sweep state)
+CREATE TABLE IF NOT EXISTS scan_jobs (
+    job_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    mode TEXT NOT NULL,
+    query TEXT,
+    tier TEXT,
+    status TEXT DEFAULT 'RUNNING',
+    sources_scanned INT DEFAULT 0,
+    discovered INT DEFAULT 0,
+    relevant INT DEFAULT 0,
+    new INT DEFAULT 0,
+    extracted_cases INT DEFAULT 0,
+    errors JSONB DEFAULT '[]'::jsonb,
+    started_at TIMESTAMPTZ DEFAULT NOW(),
+    ended_at TIMESTAMPTZ
+);
+
+-- 8. High-Priority Fraud Alert Events
+CREATE TABLE IF NOT EXISTS alert_events (
+    alert_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    case_id UUID NOT NULL REFERENCES fraud_cases(case_id) ON DELETE CASCADE,
+    rule_name TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    message TEXT NOT NULL,
+    dispatched INT DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 9. Phase 3 Synthetic Adversarial Scenarios
+CREATE TABLE IF NOT EXISTS synthetic_scenarios (
+    scenario_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    case_id UUID NOT NULL REFERENCES fraud_cases(case_id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    difficulty TEXT DEFAULT 'medium',
+    scenario_payload JSONB NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);

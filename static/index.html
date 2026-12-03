@@ -363,6 +363,9 @@
       const [searchTerm, setSearchTerm] = useState("");
       const [tierFilter, setTierFilter] = useState("ALL");
       const [reviewFilter, setReviewFilter] = useState("ALL");
+      const [categoryFilter, setCategoryFilter] = useState("ALL");
+      const [dateFrom, setDateFrom] = useState("");
+      const [dateTo, setDateTo] = useState("");
       const [env, setEnv] = useState("LOCAL-STANDALONE");
 
       // Query Console & Web Scan States
@@ -370,7 +373,18 @@
       const [queryRunning, setQueryRunning] = useState(false);
       const [queryResponse, setQueryResponse] = useState(null);
       const [runs, setRuns] = useState([]);
+      const [alerts, setAlerts] = useState([]);
+      const [scenarios, setScenarios] = useState([]);
       const [collectingId, setCollectingId] = useState(null);
+
+      // Curation & Source Management States
+      const [editMode, setEditMode] = useState(false);
+      const [editForm, setEditForm] = useState({});
+      const [mergeTargetId, setMergeTargetId] = useState("");
+      const [savingCase, setSavingCase] = useState(false);
+      const [generatingScenario, setGeneratingScenario] = useState(false);
+      const [addSourceOpen, setAddSourceOpen] = useState(false);
+      const [newSource, setNewSource] = useState({ name: "", search_query: "", tier: "B", collection_method: "rss", category: "news", country: "GLOBAL", frequency: "24h" });
 
       // Dark / Light Theme State
       const [theme, setTheme] = useState(() => localStorage.getItem("fbx_theme") || "dark");
@@ -435,6 +449,33 @@
           .then(r => r.json())
           .then(data => {
             if (data.runs) setRuns(data.runs);
+          })
+          .catch(() => {});
+
+        fetch("/api/alerts?limit=20")
+          .then(r => r.json())
+          .then(data => {
+            if (data.alerts) setAlerts(data.alerts);
+          })
+          .catch(() => {});
+
+        fetch("/api/scenarios?limit=20")
+          .then(r => r.json())
+          .then(data => {
+            if (data.scenarios) setScenarios(data.scenarios);
+          })
+          .catch(() => {});
+
+        fetch("/api/collect/status")
+          .then(r => r.json())
+          .then(st => {
+            if (st && st.status && st.status !== "IDLE") {
+              setScanStatus(st);
+              if (st.status === "RUNNING") {
+                setScanRunning(true);
+                pollScanUntilDone();
+              }
+            }
           })
           .catch(() => {});
       };
@@ -502,6 +543,102 @@
           });
       };
 
+      const startEditCase = () => {
+        if (!selectedCase) return;
+        setEditForm({
+          fraud_type: selectedCase.fraud_type || "",
+          canonical_category: selectedCase.canonical_category || "",
+          mechanism: selectedCase.mechanism || "",
+          target: selectedCase.target || "",
+          payment_method: selectedCase.payment_method || "",
+          geography: selectedCase.geography || "",
+          occurred_date: formatDate(selectedCase.occurred_date || selectedCase.display_date) === "N/A"
+            ? ""
+            : formatDate(selectedCase.occurred_date || selectedCase.display_date),
+        });
+        setEditMode(true);
+      };
+
+      const saveCaseEdits = () => {
+        if (!selectedCase) return;
+        setSavingCase(true);
+        fetch(`/api/cases/${selectedCase.case_id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(editForm),
+        })
+          .then(r => r.json())
+          .then(updated => {
+            setSavingCase(false);
+            setEditMode(false);
+            if (updated && updated.case_id) {
+              setSelectedCase(updated);
+              setCases(prev => prev.map(c => (c.case_id === updated.case_id ? { ...c, ...updated } : c)));
+              refreshDashboardData();
+            }
+          })
+          .catch(() => setSavingCase(false));
+      };
+
+      const handleDeleteCase = (caseId) => {
+        fetch(`/api/cases/${caseId}`, { method: "DELETE" })
+          .then(r => r.ok && refreshDashboardData())
+          .catch(() => {});
+      };
+
+      const handleMergeCase = () => {
+        if (!selectedCase || !mergeTargetId) return;
+        fetch(`/api/cases/${selectedCase.case_id}/merge/${mergeTargetId}`, { method: "POST" })
+          .then(r => r.json())
+          .then(() => {
+            setMergeTargetId("");
+            refreshDashboardData();
+          })
+          .catch(() => {});
+      };
+
+      const handleGenerateScenario = (caseId) => {
+        setGeneratingScenario(true);
+        fetch("/api/scenarios/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ case_id: caseId, difficulty: "medium" }),
+        })
+          .then(r => r.json())
+          .then(() => {
+            setGeneratingScenario(false);
+            refreshDashboardData();
+          })
+          .catch(() => setGeneratingScenario(false));
+      };
+
+      const handleCreateSource = (e) => {
+        e.preventDefault();
+        if (!newSource.name.trim() || !newSource.search_query.trim()) return;
+        fetch("/api/sources", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newSource),
+        })
+          .then(r => r.json())
+          .then(() => {
+            setAddSourceOpen(false);
+            setNewSource({ name: "", search_query: "", tier: "B", collection_method: "rss", category: "news", country: "GLOBAL", frequency: "24h" });
+            refreshDashboardData();
+          })
+          .catch(() => {});
+      };
+
+      const handleToggleSourceEnabled = (src) => {
+        fetch(`/api/sources/${src.source_id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: !src.enabled }),
+        })
+          .then(() => refreshDashboardData())
+          .catch(() => {});
+      };
+
       // Toggle Review Flag
       const handleToggleReview = (caseId) => {
         const updated = cases.map(c => {
@@ -554,25 +691,36 @@
           });
       };
 
+      const availableCategories = useMemo(() => {
+        const set = new Set();
+        cases.forEach(c => { if (c.canonical_category) set.add(c.canonical_category); });
+        return ["ALL", ...Array.from(set).sort()];
+      }, [cases]);
+
       // Filtered Cases List
       const filteredCases = useMemo(() => {
         return cases.filter(c => {
           if (tierFilter !== "ALL" && !c.source_tiers?.includes(tierFilter)) return false;
           if (reviewFilter === "FLAGGED" && !c.needs_review) return false;
           if (reviewFilter === "VERIFIED" && c.needs_review) return false;
+          if (categoryFilter !== "ALL" && c.canonical_category !== categoryFilter) return false;
+          const dStr = formatDate(c.display_date || c.occurred_date || c.latest_published_at || c.created_at);
+          if (dateFrom && dStr !== "N/A" && dStr < dateFrom) return false;
+          if (dateTo && dStr !== "N/A" && dStr > dateTo) return false;
           if (searchTerm) {
             const term = searchTerm.toLowerCase();
             return (
-              c.fraud_type.toLowerCase().includes(term) ||
-              c.mechanism.toLowerCase().includes(term) ||
-              c.target.toLowerCase().includes(term) ||
-              c.geography.toLowerCase().includes(term) ||
+              (c.fraud_type || "").toLowerCase().includes(term) ||
+              (c.canonical_category || "").toLowerCase().includes(term) ||
+              (c.mechanism || "").toLowerCase().includes(term) ||
+              (c.target || "").toLowerCase().includes(term) ||
+              (c.geography || "").toLowerCase().includes(term) ||
               c.case_id.includes(term)
             );
           }
           return true;
         });
-      }, [cases, tierFilter, reviewFilter, searchTerm]);
+      }, [cases, tierFilter, reviewFilter, categoryFilter, dateFrom, dateTo, searchTerm]);
 
       return (
         <div class="fbx-root h-full flex flex-col bg-[#09090B] text-zinc-100 font-sans">
@@ -814,9 +962,9 @@
                   <div class="flex-1 flex flex-col border-r border-zinc-800 min-w-0">
                     
                     {/* Table Control Bar */}
-                    <div class="h-8 border-b border-zinc-800 bg-[#111215] flex items-center justify-between px-3 text-[11px] font-mono shrink-0">
-                      <div class="flex items-center space-x-3">
-                        <span class="text-zinc-500 font-semibold">FILTER TIER:</span>
+                    <div class="border-b border-zinc-800 bg-[#111215] flex flex-wrap items-center justify-between px-3 py-1.5 gap-2 text-[11px] font-mono shrink-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-zinc-500 font-semibold">TIER:</span>
                         {["ALL", "S", "A", "B"].map(t => (
                           <button
                             key={t}
@@ -845,6 +993,31 @@
                             {s}
                           </button>
                         ))}
+                        <span class="text-zinc-700">|</span>
+                        <select
+                          value={categoryFilter}
+                          onChange={(e) => setCategoryFilter(e.target.value)}
+                          class="bg-black border border-zinc-800 text-zinc-300 px-1.5 py-0.5 text-[10px]"
+                        >
+                          {availableCategories.map(cat => (
+                            <option key={cat} value={cat}>{cat === "ALL" ? "ALL CATEGORIES" : cat}</option>
+                          ))}
+                        </select>
+                        <input
+                          type="date"
+                          value={dateFrom}
+                          onChange={(e) => setDateFrom(e.target.value)}
+                          title="Occurred Date From"
+                          class="bg-black border border-zinc-800 text-zinc-300 px-1 py-0.5 text-[10px]"
+                        />
+                        <span class="text-zinc-600">-</span>
+                        <input
+                          type="date"
+                          value={dateTo}
+                          onChange={(e) => setDateTo(e.target.value)}
+                          title="Occurred Date To"
+                          class="bg-black border border-zinc-800 text-zinc-300 px-1 py-0.5 text-[10px]"
+                        />
                       </div>
 
                       <div class="text-zinc-500 text-[10px]">
@@ -950,11 +1123,24 @@
                             INSPECTOR // FRAUD PATTERN
                           </div>
                           <div class="font-mono text-xs font-bold text-zinc-100 flex items-center space-x-2 pt-0.5">
-                            <span>{selectedCase.case_id.slice(0, 18)}...</span>
+                            <span>{selectedCase.case_id.slice(0, 14)}...</span>
                           </div>
                         </div>
 
-                        <div class="flex items-center space-x-2">
+                        <div class="flex items-center space-x-1.5">
+                          <button
+                            onClick={() => editMode ? setEditMode(false) : startEditCase()}
+                            class="px-2 py-1 text-[10px] font-mono font-semibold border border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
+                          >
+                            {editMode ? "CANCEL" : "EDIT"}
+                          </button>
+                          <button
+                            onClick={() => handleGenerateScenario(selectedCase.case_id)}
+                            disabled={generatingScenario}
+                            class="px-2 py-1 text-[10px] font-mono font-semibold border border-blue-800 bg-blue-950/60 text-blue-300 hover:bg-blue-900/60 disabled:opacity-50"
+                          >
+                            {generatingScenario ? "SYNTH..." : "SCENARIO"}
+                          </button>
                           <button
                             onClick={() => handleToggleReview(selectedCase.case_id)}
                             class={`px-2 py-1 text-[10px] font-mono font-semibold border ${
@@ -963,51 +1149,159 @@
                                 : "bg-zinc-800 border-zinc-700 text-zinc-300 hover:bg-zinc-700"
                             }`}
                           >
-                            {selectedCase.needs_review ? "APPROVE CASE" : "FLAG REVIEW"}
+                            {selectedCase.needs_review ? "APPROVE" : "FLAG"}
+                          </button>
+                          <button
+                            onClick={() => handleDeleteCase(selectedCase.case_id)}
+                            class="px-2 py-1 text-[10px] font-mono font-semibold border border-red-900 bg-red-950/50 text-red-400 hover:bg-red-900/60"
+                          >
+                            DISMISS
                           </button>
                         </div>
                       </div>
 
-                      {/* Case Properties List */}
+                      {/* Case Properties List / Inline Curation Editor */}
                       <div class="p-3 border-b border-zinc-800 space-y-2 text-xs font-mono">
-                        <div>
-                          <span class="text-zinc-500 text-[10px] block">FRAUD CLASSIFICATION</span>
-                          <span class="text-zinc-100 font-semibold text-sm">{selectedCase.fraud_type}</span>
-                        </div>
-                        <div>
-                          <span class="text-zinc-500 text-[10px] block">OPERATIONAL MECHANISM</span>
-                          <p class="text-zinc-300 text-[11px] leading-relaxed pt-0.5">{selectedCase.mechanism}</p>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
-                          <div>
-                            <span class="text-zinc-500 text-[10px] block">REPORTED / INCIDENT DATE</span>
-                            <span class="text-zinc-200 tabular-nums">
-                              {formatDate(selectedCase.display_date || selectedCase.occurred_date || selectedCase.latest_published_at || selectedCase.created_at)}
-                            </span>
+                        {editMode ? (
+                          <div class="space-y-2 text-[11px]">
+                            <div>
+                              <label class="text-zinc-500 text-[10px] block">FRAUD TYPE</label>
+                              <input
+                                value={editForm.fraud_type || ""}
+                                onChange={(e) => setEditForm({ ...editForm, fraud_type: e.target.value })}
+                                class="w-full bg-black border border-zinc-700 px-2 py-1 text-zinc-100"
+                              />
+                            </div>
+                            <div>
+                              <label class="text-zinc-500 text-[10px] block">CANONICAL CATEGORY</label>
+                              <input
+                                value={editForm.canonical_category || ""}
+                                onChange={(e) => setEditForm({ ...editForm, canonical_category: e.target.value })}
+                                class="w-full bg-black border border-zinc-700 px-2 py-1 text-zinc-100"
+                              />
+                            </div>
+                            <div>
+                              <label class="text-zinc-500 text-[10px] block">MECHANISM</label>
+                              <textarea
+                                rows="3"
+                                value={editForm.mechanism || ""}
+                                onChange={(e) => setEditForm({ ...editForm, mechanism: e.target.value })}
+                                class="w-full bg-black border border-zinc-700 px-2 py-1 text-zinc-100"
+                              />
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                              <div>
+                                <label class="text-zinc-500 text-[10px] block">INCIDENT DATE (YYYY-MM-DD)</label>
+                                <input
+                                  type="date"
+                                  value={editForm.occurred_date || ""}
+                                  onChange={(e) => setEditForm({ ...editForm, occurred_date: e.target.value })}
+                                  class="w-full bg-black border border-zinc-700 px-2 py-1 text-zinc-100"
+                                />
+                              </div>
+                              <div>
+                                <label class="text-zinc-500 text-[10px] block">GEOGRAPHY</label>
+                                <input
+                                  value={editForm.geography || ""}
+                                  onChange={(e) => setEditForm({ ...editForm, geography: e.target.value })}
+                                  class="w-full bg-black border border-zinc-700 px-2 py-1 text-zinc-100"
+                                />
+                              </div>
+                              <div>
+                                <label class="text-zinc-500 text-[10px] block">TARGET</label>
+                                <input
+                                  value={editForm.target || ""}
+                                  onChange={(e) => setEditForm({ ...editForm, target: e.target.value })}
+                                  class="w-full bg-black border border-zinc-700 px-2 py-1 text-zinc-100"
+                                />
+                              </div>
+                              <div>
+                                <label class="text-zinc-500 text-[10px] block">PAYMENT VECTOR</label>
+                                <input
+                                  value={editForm.payment_method || ""}
+                                  onChange={(e) => setEditForm({ ...editForm, payment_method: e.target.value })}
+                                  class="w-full bg-black border border-zinc-700 px-2 py-1 text-zinc-100"
+                                />
+                              </div>
+                            </div>
+                            <button
+                              onClick={saveCaseEdits}
+                              disabled={savingCase}
+                              class="w-full py-1.5 bg-emerald-900 border border-emerald-700 text-emerald-100 font-bold text-[10px]"
+                            >
+                              {savingCase ? "SAVING..." : "SAVE CURATION EDITS"}
+                            </button>
                           </div>
-                          <div>
-                            <span class="text-zinc-500 text-[10px] block">INGESTED AT</span>
-                            <span class="text-zinc-200 tabular-nums">{formatDate(selectedCase.created_at)}</span>
-                          </div>
-                          <div>
-                            <span class="text-zinc-500 text-[10px] block">TARGET INFRASTRUCTURE</span>
-                            <span class="text-zinc-200">{selectedCase.target || "N/A"}</span>
-                          </div>
-                          <div>
-                            <span class="text-zinc-500 text-[10px] block">PAYMENT VECTOR</span>
-                            <span class="text-zinc-200">{selectedCase.payment_method || "N/A"}</span>
-                          </div>
-                          <div>
-                            <span class="text-zinc-500 text-[10px] block">GEOGRAPHIC BOUNDARY</span>
-                            <span class="text-zinc-200">{selectedCase.geography || "GLOBAL"}</span>
-                          </div>
-                          <div>
-                            <span class="text-zinc-500 text-[10px] block">CONFIDENCE METRIC</span>
-                            <span class="text-emerald-400 font-bold tabular-nums">
-                              {(selectedCase.extraction_confidence * 100).toFixed(1)}% (PRD TIER RUBRIC)
-                            </span>
-                          </div>
-                        </div>
+                        ) : (
+                          <>
+                            <div class="flex items-center justify-between gap-2">
+                              <div>
+                                <span class="text-zinc-500 text-[10px] block">FRAUD CLASSIFICATION</span>
+                                <span class="text-zinc-100 font-semibold text-sm">{selectedCase.fraud_type}</span>
+                              </div>
+                              {selectedCase.canonical_category && (
+                                <Badge variant="tierA">{selectedCase.canonical_category}</Badge>
+                              )}
+                            </div>
+                            <div>
+                              <span class="text-zinc-500 text-[10px] block">OPERATIONAL MECHANISM</span>
+                              <p class="text-zinc-300 text-[11px] leading-relaxed pt-0.5">{selectedCase.mechanism}</p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                              <div>
+                                <span class="text-zinc-500 text-[10px] block">REPORTED / INCIDENT DATE</span>
+                                <span class="text-zinc-200 tabular-nums">
+                                  {formatDate(selectedCase.display_date || selectedCase.occurred_date || selectedCase.latest_published_at || selectedCase.created_at)}
+                                </span>
+                              </div>
+                              <div>
+                                <span class="text-zinc-500 text-[10px] block">INGESTED AT</span>
+                                <span class="text-zinc-200 tabular-nums">{formatDate(selectedCase.created_at)}</span>
+                              </div>
+                              <div>
+                                <span class="text-zinc-500 text-[10px] block">TARGET INFRASTRUCTURE</span>
+                                <span class="text-zinc-200">{selectedCase.target || "N/A"}</span>
+                              </div>
+                              <div>
+                                <span class="text-zinc-500 text-[10px] block">PAYMENT VECTOR</span>
+                                <span class="text-zinc-200">{selectedCase.payment_method || "N/A"}</span>
+                              </div>
+                              <div>
+                                <span class="text-zinc-500 text-[10px] block">GEOGRAPHIC BOUNDARY</span>
+                                <span class="text-zinc-200">{selectedCase.geography || "GLOBAL"}</span>
+                              </div>
+                              <div>
+                                <span class="text-zinc-500 text-[10px] block">CONFIDENCE METRIC</span>
+                                <span class="text-emerald-400 font-bold tabular-nums">
+                                  {(selectedCase.extraction_confidence * 100).toFixed(1)}% (PRD TIER RUBRIC)
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Merge Duplicate Case Control */}
+                            <div class="pt-2 border-t border-zinc-900 flex items-center space-x-2">
+                              <select
+                                value={mergeTargetId}
+                                onChange={(e) => setMergeTargetId(e.target.value)}
+                                class="flex-1 bg-black border border-zinc-800 text-zinc-300 px-1.5 py-1 text-[10px]"
+                              >
+                                <option value="">Merge duplicate into another case...</option>
+                                {cases.filter(c => c.case_id !== selectedCase.case_id).map(c => (
+                                  <option key={c.case_id} value={c.case_id}>
+                                    {c.fraud_type} ({c.case_id.slice(0, 8)})
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                onClick={handleMergeCase}
+                                disabled={!mergeTargetId}
+                                class="px-2 py-1 border border-zinc-700 bg-zinc-900 text-zinc-300 text-[10px] disabled:opacity-40"
+                              >
+                                MERGE
+                              </button>
+                            </div>
+                          </>
+                        )}
 
                         {/* Indicators Tags */}
                         {selectedCase.indicators && selectedCase.indicators.length > 0 && (
@@ -1020,6 +1314,41 @@
                                 </span>
                               ))}
                             </div>
+                          </div>
+                        )}
+
+                        {/* Structured IOCs */}
+                        {selectedCase.iocs && Object.values(selectedCase.iocs).some(arr => Array.isArray(arr) && arr.length > 0) && (
+                          <div class="pt-2">
+                            <span class="text-zinc-500 text-[10px] block pb-1">EXTRACTED IOCs & ENTITIES</span>
+                            <div class="flex flex-wrap gap-1">
+                              {Object.entries(selectedCase.iocs).flatMap(([iocType, vals]) =>
+                                (Array.isArray(vals) ? vals : []).map((v, idx) => (
+                                  <span key={`${iocType}-${idx}`} class="bg-amber-950/30 border border-amber-900/70 text-amber-300 text-[10px] px-1.5 py-0.5">
+                                    {iocType.replace("_", " ")}: {v}
+                                  </span>
+                                ))
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Linked Phase 3 Scenarios */}
+                        {scenarios.filter(sc => sc.case_id === selectedCase.case_id).length > 0 && (
+                          <div class="pt-2 border-t border-zinc-900">
+                            <span class="text-blue-400 text-[10px] font-bold block pb-1">
+                              SYNTHETIC TEST SCENARIOS ({scenarios.filter(sc => sc.case_id === selectedCase.case_id).length})
+                            </span>
+                            {scenarios.filter(sc => sc.case_id === selectedCase.case_id).slice(0, 2).map(sc => (
+                              <div key={sc.scenario_id} class="p-2 bg-black border border-zinc-800 text-[10px] mb-1.5">
+                                <div class="font-bold text-zinc-200">{sc.title}</div>
+                                <div class="text-zinc-400 pt-1">
+                                  {(sc.scenario_payload?.simulated_steps || []).map((st, idx) => (
+                                    <div key={idx}>{st}</div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
                           </div>
                         )}
                       </div>
@@ -1207,9 +1536,53 @@
                       <span>TIER S: REGULATORS</span>
                       <span>TIER A: ACADEMIC / LABS</span>
                       <span>TIER B: NEWS / RESEARCH</span>
-                      <span>TIER C: COMMUNITY</span>
+                      <button
+                        onClick={() => setAddSourceOpen(!addSourceOpen)}
+                        class="px-2 py-0.5 border border-zinc-700 bg-zinc-900 text-zinc-200 font-bold hover:bg-zinc-800"
+                      >
+                        {addSourceOpen ? "CLOSE FORM" : "+ ADD SOURCE"}
+                      </button>
                     </div>
                   </div>
+
+                  {addSourceOpen && (
+                    <form onSubmit={handleCreateSource} class="p-3 border-b border-zinc-800 bg-[#0E0F12] grid grid-cols-6 gap-2 text-[11px] font-mono shrink-0">
+                      <input
+                        placeholder="Source Name (e.g. RBI Alerts)"
+                        value={newSource.name}
+                        onChange={(e) => setNewSource({ ...newSource, name: e.target.value })}
+                        class="bg-black border border-zinc-800 px-2 py-1 text-zinc-100"
+                      />
+                      <input
+                        placeholder="RSS URL or Search Query"
+                        value={newSource.search_query}
+                        onChange={(e) => setNewSource({ ...newSource, search_query: e.target.value })}
+                        class="col-span-2 bg-black border border-zinc-800 px-2 py-1 text-zinc-100"
+                      />
+                      <select
+                        value={newSource.collection_method}
+                        onChange={(e) => setNewSource({ ...newSource, collection_method: e.target.value })}
+                        class="bg-black border border-zinc-800 px-2 py-1 text-zinc-200"
+                      >
+                        <option value="rss">RSS</option>
+                        <option value="search">SEARCH (SERPER)</option>
+                        <option value="api">API</option>
+                      </select>
+                      <select
+                        value={newSource.tier}
+                        onChange={(e) => setNewSource({ ...newSource, tier: e.target.value })}
+                        class="bg-black border border-zinc-800 px-2 py-1 text-zinc-200"
+                      >
+                        <option value="S">TIER S</option>
+                        <option value="A">TIER A</option>
+                        <option value="B">TIER B</option>
+                        <option value="C">TIER C</option>
+                      </select>
+                      <button type="submit" class="bg-emerald-900 border border-emerald-700 text-emerald-100 font-bold">
+                        SAVE SOURCE
+                      </button>
+                    </form>
+                  )}
 
                   <div class="flex-1 overflow-auto">
                     <table class="w-full text-left border-collapse text-[11px] font-mono">
@@ -1222,7 +1595,7 @@
                           <th class="py-1.5 px-3 w-28">METHOD</th>
                           <th class="py-1.5 px-3 w-20">CRON</th>
                           <th class="py-1.5 px-3 w-24">STATUS</th>
-                          <th class="py-1.5 px-3 w-20 text-right">ACTION</th>
+                          <th class="py-1.5 px-3 w-36 text-right">ACTION</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-zinc-900">
@@ -1243,7 +1616,13 @@
                                 {s.status || "IDLE"}
                               </span>
                             </td>
-                            <td class="py-1.5 px-3 text-right">
+                            <td class="py-1.5 px-3 text-right space-x-1">
+                              <button
+                                onClick={() => handleToggleSourceEnabled(s)}
+                                class={`px-1.5 py-0.5 text-[10px] border ${s.enabled ? "border-emerald-800 text-emerald-400" : "border-zinc-700 text-zinc-500"}`}
+                              >
+                                {s.enabled ? "ON" : "OFF"}
+                              </button>
                               <button
                                 onClick={() => triggerSourceCollect(s.source_id)}
                                 disabled={collectingId === s.source_id}
@@ -1298,12 +1677,69 @@
                     </div>
 
                     <div class="border border-zinc-800 bg-[#0E0F12] p-3">
-                      <div class="text-[10px] text-zinc-500 uppercase">HUMAN REVIEW QUEUE</div>
-                      <div class="text-2xl font-bold text-amber-400 tabular-nums py-1">{stats.needs_review_count ?? 0}</div>
+                      <div class="text-[10px] text-zinc-500 uppercase">ALERTS & SCENARIOS</div>
+                      <div class="text-2xl font-bold text-amber-400 tabular-nums py-1">{stats.alerts_count ?? alerts.length}</div>
                       <div class="flex items-center justify-between text-[10px] text-zinc-500 pt-1">
-                        <span>CONFIDENCE &lt; 0.60</span>
-                        <span class="text-amber-400 font-semibold">{stats.needs_review_count ?? 0} PENDING</span>
+                        <span>REVIEW QUEUE: {stats.needs_review_count ?? 0}</span>
+                        <span class="text-blue-400 font-semibold tabular-nums">{stats.scenarios_count ?? scenarios.length} SCENARIOS</span>
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Category Taxonomy + Incident Date Timeline */}
+                  <div class="grid grid-cols-2 gap-3">
+                    <div class="border border-zinc-800 bg-[#0C0D0E] p-3">
+                      <div class="text-[10px] text-zinc-500 font-bold uppercase pb-2">CANONICAL FRAUD TAXONOMY BREAKDOWN</div>
+                      <div class="space-y-1.5">
+                        {(stats.category_breakdown || []).map(item => (
+                          <div key={item.category} class="text-[11px]">
+                            <div class="flex justify-between text-zinc-300">
+                              <span class="truncate">{item.category}</span>
+                              <span class="tabular-nums font-bold">{item.count}</span>
+                            </div>
+                            <div class="h-1.5 bg-zinc-900 mt-0.5">
+                              <div
+                                class="h-full bg-emerald-500"
+                                style={{ width: `${Math.min(100, Math.round((item.count / Math.max(1, stats.total_cases || 1)) * 100))}%` }}
+                              ></div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div class="border border-zinc-800 bg-[#0C0D0E] p-3">
+                      <div class="text-[10px] text-zinc-500 font-bold uppercase pb-2">INCIDENT TIMELINE BY OCCURRED DATE</div>
+                      <div class="space-y-1.5">
+                        {(stats.timeline || []).map(row => (
+                          <div key={row.date_bucket} class="flex items-center space-x-2 text-[11px]">
+                            <span class="w-24 text-zinc-400 tabular-nums shrink-0">{row.date_bucket}</span>
+                            <div class="flex-1 h-2 bg-zinc-900">
+                              <div
+                                class="h-full bg-blue-500"
+                                style={{ width: `${Math.min(100, row.count * 18)}%` }}
+                              ></div>
+                            </div>
+                            <span class="w-6 text-right tabular-nums text-zinc-200 font-bold">{row.count}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* High-Priority Alerts Stream */}
+                  <div class="border border-zinc-800 bg-[#0C0D0E] p-3">
+                    <div class="text-[10px] text-zinc-500 font-bold uppercase pb-2">HIGH-PRIORITY ALERT EVENTS ({alerts.length})</div>
+                    <div class="bg-black border border-zinc-900 p-2 space-y-1 text-[11px] text-zinc-300">
+                      {alerts.length === 0 ? (
+                        <div class="text-zinc-500">No Tier S novel threat or 3x-corroboration alerts recorded yet.</div>
+                      ) : (
+                        alerts.map(a => (
+                          <div key={a.alert_id}>
+                            <span class="text-amber-400 font-bold">[{a.severity}]</span> {a.message}
+                          </div>
+                        ))
+                      )}
                     </div>
                   </div>
 

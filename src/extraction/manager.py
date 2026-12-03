@@ -6,6 +6,8 @@ from typing import Dict, Any, Optional, Tuple, List
 from src.db import get_db_cursor
 from src.extraction.extractor import extract_fraud_case
 from src.extraction.confidence import calculate_confidence_score
+from src.extraction.taxonomy import classify_canonical_category, extract_iocs
+from src.alerts import evaluate_and_dispatch_alerts
 from src.embeddings import generate_embedding
 from src.dedup.signals import parse_date
 
@@ -104,22 +106,60 @@ def process_document_into_knowledge_base(
 
         resolved_date = _resolve_case_date(extracted.occurred_date, document.get("publication_date"))
 
+        old_iocs = existing_case.get("iocs")
+        if isinstance(old_iocs, str):
+            try:
+                old_iocs = json.loads(old_iocs)
+            except Exception:
+                old_iocs = {}
+        new_iocs = extract_iocs(document.get("clean_text", ""), combined_indicators)
+        merged_iocs = {}
+        for key in ("urls", "domains", "upi_handles", "crypto_wallets", "malware_families", "impersonated_brands"):
+            merged_iocs[key] = sorted(set((old_iocs or {}).get(key, []) + new_iocs.get(key, [])))[:15]
+
+        canonical_cat = existing_case.get("canonical_category") or classify_canonical_category(
+            existing_case.get("fraud_type"),
+            existing_case.get("mechanism"),
+            existing_case.get("payment_method"),
+            combined_indicators,
+        )
+
         update_sql = """
             UPDATE fraud_cases
             SET extraction_confidence = %s,
                 needs_review = %s,
                 indicators = %s,
+                canonical_category = %s,
+                iocs = %s,
                 occurred_date = COALESCE(occurred_date, %s),
                 updated_at = CURRENT_TIMESTAMP
             WHERE case_id = %s;
         """
         with get_db_cursor(commit=True) as cur:
-            cur.execute(update_sql, (confidence, needs_review, json.dumps(combined_indicators), resolved_date, case_id))
+            cur.execute(
+                update_sql,
+                (
+                    confidence,
+                    needs_review,
+                    json.dumps(combined_indicators),
+                    canonical_cat,
+                    json.dumps(merged_iocs),
+                    resolved_date,
+                    case_id,
+                ),
+            )
 
         with get_db_cursor(commit=False) as cur:
             cur.execute("SELECT * FROM fraud_cases WHERE case_id = %s;", (case_id,))
             updated_case = dict(cur.fetchone())
 
+        evaluate_and_dispatch_alerts(
+            case_id=case_id,
+            case_data=updated_case,
+            source_tier=source_tier,
+            corroboration_count=corroboration_count,
+            is_new_case=False,
+        )
         logger.info(f"Updated existing case {case_id}: corroboration_count={corroboration_count}, confidence={confidence}")
         return case_id, updated_case
 
@@ -144,14 +184,21 @@ def process_document_into_knowledge_base(
             normalized_geo = f"{doc_country} - {normalized_geo}"
 
         resolved_date = _resolve_case_date(extracted.occurred_date, document.get("publication_date"))
+        canonical_cat = classify_canonical_category(
+            extracted.fraud_type,
+            extracted.mechanism,
+            extracted.payment_method,
+            extracted.indicators,
+        )
+        iocs = extract_iocs(document.get("clean_text", ""), extracted.indicators)
 
         insert_sql = """
             INSERT INTO fraud_cases (
                 case_id, fraud_type, mechanism, target,
-                payment_method, indicators, geography, occurred_date,
+                payment_method, indicators, canonical_category, iocs, geography, occurred_date,
                 extraction_confidence, needs_review, schema_version, embedding
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '1.0', %s);
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, '1.0', %s);
         """
         with get_db_cursor(commit=True) as cur:
             cur.execute(
@@ -163,6 +210,8 @@ def process_document_into_knowledge_base(
                     extracted.target,
                     extracted.payment_method,
                     json.dumps(extracted.indicators),
+                    canonical_cat,
+                    json.dumps(iocs),
                     normalized_geo,
                     resolved_date,
                     confidence,
@@ -178,5 +227,12 @@ def process_document_into_knowledge_base(
             cur.execute("SELECT * FROM fraud_cases WHERE case_id = %s;", (case_id,))
             new_case = dict(cur.fetchone())
 
+        evaluate_and_dispatch_alerts(
+            case_id=case_id,
+            case_data=new_case,
+            source_tier=source_tier,
+            corroboration_count=1,
+            is_new_case=True,
+        )
         logger.info(f"Created new fraud case {case_id}: confidence={confidence}")
         return case_id, new_case

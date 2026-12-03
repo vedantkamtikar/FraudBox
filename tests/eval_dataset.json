@@ -1,0 +1,44 @@
+{
+  "filter_samples": [
+    {
+      "title": "RBI cautions public against UPI QR code overlay scams at merchant stalls",
+      "clean_text": "Reserve Bank of India warned consumers about fraudsters pasting counterfeit UPI QR stickers over merchant payment stands to divert funds into mule bank accounts.",
+      "expected_relevant": true
+    },
+    {
+      "title": "Fintech Startup PayNova Breached in $20M Unauthorized Wire Fraud Scheme",
+      "clean_text": "Cybercriminals compromised administrative credentials of payments platform PayNova and routed over $20 million in fraudulent SWIFT wire transfers across European accounts.",
+      "expected_relevant": true
+    },
+    {
+      "title": "Synthetic Identity Loan Stacking Ring Indicted Over Fabricated SSN Applications",
+      "clean_text": "Prosecutors charged a syndicate using 1,400 synthetic identities and manipulated credit repair profiles to trigger fraudulent ACH loan disbursements at neo-banks.",
+      "expected_relevant": true
+    },
+    {
+      "title": "ATM Jackpotting Malware Cerebro Deployed on Standalone Cash Dispensers",
+      "clean_text": "Investigators recovered Cerebro jackpotting malware installed on ATM hardware forcing machines to dispense cash without legitimate card debits.",
+      "expected_relevant": true
+    },
+    {
+      "title": "SEBI Bars Syndicate Over Front Running and Fake Trading App Scam",
+      "clean_text": "SEBI penalized a WhatsApp stock-tip ring operating a fake trading app and executing front running trades ahead of institutional orders on Indian equities.",
+      "expected_relevant": true
+    },
+    {
+      "title": "CFTC Charges Exchange Operators Over Algorithmic Wash Trading and Spoofing",
+      "clean_text": "Federal regulators charged traders with executing coordinated wash trading and order-book spoofing to fabricate derivatives volume and manipulate futures prices.",
+      "expected_relevant": true
+    },
+    {
+      "title": "Local Municipality Opens New Solar Microgrid Park for Spring Festival",
+      "clean_text": "City officials celebrated the opening of a renewable energy microgrid park featuring community walking trails and picnic shelters for weekend visitors.",
+      "expected_relevant": false
+    },
+    {
+      "title": "Quarterly Soybean Harvest Exceeds Regional Agricultural Forecast",
+      "clean_text": "Regional farmers reported a 12 percent increase in autumn soybean yield supported by favorable monsoon rainfall and improved grain storage.",
+      "expected_relevant": false
+    }
+  ]
+}
